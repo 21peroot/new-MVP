@@ -51,7 +51,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number }> = ({ scene, index }
         </AbsoluteFill>
       )}
       <AbsoluteFill style={{ padding: 88, justifyContent: "flex-end", background: "linear-gradient(0deg,rgba(2,8,18,.92),transparent 72%)" }}>
-        <div style={{ color: "#25C7D9", fontFamily: "Arial", fontSize: 30, letterSpacing: 8, marginBottom: 30 }}>CAKRAWALA • {String(index + 1).padStart(2, "0")}</div>
+        <div style={{ color: "#25C7D9", fontFamily: "Arial", fontSize: 30, letterSpacing: 8, marginBottom: 30 }}>SCENE • {String(index + 1).padStart(2, "0")}</div>
         {(scene.on_screen_text ?? []).map((line, i) => (
           <div key={i} style={{ color: i === 0 ? "#ffffff" : "#D6B66E", fontSize: i === 0 ? 66 : 38, fontWeight: 800, lineHeight: 1.12, marginBottom: 18, fontFamily: "Arial", textShadow: "0 4px 24px #000" }}>{line}</div>
         ))}

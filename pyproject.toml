@@ -3,7 +3,7 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cakrawala-video-engine"
+name = "cloud-video-production-engine"
 version = "0.1.0"
 description = "Single-user cloud video production engine"
 requires-python = ">=3.11"

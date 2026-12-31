@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "project_id": "sample-cakrawala",
+  "project_id": "sample-video",
   "title": "Mengapa langit tampak biru?",
   "language": "id-ID",
   "output": {"width": 1080, "height": 1920, "fps": 30, "duration_target_seconds": 45},
