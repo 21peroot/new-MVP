@@ -4,7 +4,7 @@
 Persyaratan: Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
 
 ```bash
-python -m pip install -e ".[dev,tts]"
+python -m pip install -e ".[dev,tts,cloud]"
 npm install
 video-engine validate examples/sample-project.json
 video-engine prepare examples/sample-project.json
@@ -23,8 +23,6 @@ Set environment `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODE
 3. `video-engine generate-script research.json` membuat naskah draft.
 4. `video-engine approve-script script.json --research-file research.json` hanya berhasil jika semua klaim dalam packet sudah diverifikasi dan ID klaim valid.
 
-AI dapat menghasilkan referensi keliru. Operator wajib membuka sumber, memverifikasi klaim, memeriksa naskah, dan menilai biaya sebelum publikasi.
-
 ## Storyboard dan visual
 `video-engine compile-storyboard script.json --project-id ID --output project.json` mengalokasikan durasi scene berdasarkan bobot narasi dan menjaga total frame tepat. Naskah harus berstatus approved. Renderer mendukung visual prosedural atau media di folder Remotion `public/`, gerakan push/pull/pan, overlay teks, caption scene-level, serta fade/cut.
 
@@ -37,14 +35,14 @@ AI dapat menghasilkan referensi keliru. Operator wajib membuka sumber, memverifi
 Daftarkan aset: `video-engine catalog-register ID PATH KIND LICENSE`. Aset baru selalu berstatus NEEDS_REVIEW. Persetujuan eksplisit: `video-engine catalog-approve ID --reviewer-note "Lisensi diperiksa"`. Aset UNVERIFIED tidak dapat disetujui; file yang berubah setelah didaftarkan harus didaftarkan ulang.
 
 ## Pipeline dan storage
-Pipeline runner mendukung dependency, status stage, retry setelah gagal, dan reuse output jika checksum input sama. State job disimpan di SQLite. Adapter filesystem lokal tersedia. GitHub Actions runner bersifat sementara; object storage eksternal S3-compatible belum diintegrasikan.
+Pipeline runner mendukung dependency, status stage, retry setelah gagal, dan reuse output jika checksum input sama. State job disimpan di SQLite. Adapter filesystem lokal tersedia. Adapter S3-compatible tersedia sebagai optional extra: `pip install -e ".[cloud]"`. Isi `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, dan `S3_REGION` pada environment/secret manager. Gunakan `video-engine storage upload` dan `video-engine storage download` untuk transfer object. Belum ada bucket yang dibuat.
 
 ## Cloud render
 Workflow `Cloud Render` dapat dijalankan manual dari tab Actions. Workflow memasang FFmpeg dan browser Remotion, merender project, menjalankan QC, lalu mengunggah output sebagai artifact sementara selama 7 hari.
 
 ## Batas implementasi
 - Provider AI menggunakan endpoint OpenAI-compatible; kecocokan fitur bergantung pada vendor/model.
-- Object storage cloud permanen belum diintegrasikan.
+- Object storage memerlukan bucket dan credential yang disiapkan operator.
 - Subtitle masih scene-level, bukan word-level alignment.
 - Tidak ada auto-publish.
 - Waktu render belum dijanjikan sebelum benchmark.

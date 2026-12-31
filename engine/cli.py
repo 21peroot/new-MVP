@@ -10,8 +10,10 @@ from .storage import ensure_project_dirs, write_json, sha256_file
 from .state import StateStore
 from .qc import run_qc
 from .orchestrator import prepare_project
+from .storage_cli import app as storage_app
 
 app = typer.Typer(help="Cloud video production engine")
+app.add_typer(storage_app, name="storage")
 ROOT = Path(__file__).resolve().parents[1]
 
 def load_project(path: Path) -> Project:

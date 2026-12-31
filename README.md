@@ -17,6 +17,7 @@ Mesin produksi video pendek berbasis cloud untuk satu pengguna, dengan alur modu
 - FFmpeg/ffprobe untuk finalisasi dan QC.
 - SQLite untuk state job dan katalog aset awal.
 - GitHub Actions untuk CI dan cloud render manual.
+- Adapter storage filesystem lokal dan S3-compatible.
 
 ## Persyaratan
 
@@ -25,7 +26,7 @@ Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
 ## Mulai cepat
 
 ```bash
-python -m pip install -e ".[dev,tts]"
+python -m pip install -e ".[dev,tts,cloud]"
 npm install
 video-engine validate examples/sample-project.json
 video-engine prepare examples/sample-project.json
@@ -45,7 +46,14 @@ video-engine render examples/sample-project.json
 9. Tambahkan path media ke scene JSON. Buat narasi opsional: `video-engine synthesize storage/video-001.json`.
 10. Jalankan `video-engine prepare storage/video-001.json`, lalu `video-engine render storage/video-001.json`.
 
-AI provider hanya aktif jika endpoint, API key, dan model telah dikonfigurasi. Jangan pernah memasukkan secret ke Git. Output AI dan sumber harus diperiksa manusia.
+## Object storage
+
+Install dukungan cloud dengan `pip install -e ".[cloud]"`, lalu isi variabel S3 di environment/secret manager. Upload dan download:
+
+```bash
+video-engine storage upload storage/projects/video-001/renders/video-001.mp4 projects/video-001/renders/video-001.mp4
+video-engine storage download projects/video-001/renders/video-001.mp4 downloads/video-001.mp4
+```
 
 ## Subsistem
 
@@ -60,12 +68,13 @@ AI provider hanya aktif jika endpoint, API key, dan model telah dikonfigurasi. J
 - Remotion timeline, camera motion, text overlays, fade/cut.
 - Pipeline state, dependency check, checksum reuse, dan retry.
 - FFmpeg/ffprobe QC.
+- Filesystem/S3-compatible storage adapters.
 - GitHub Actions CI dan cloud render manual.
 
 ## Batas implementasi sebelum produksi rutin
 
 - AI provider memakai API OpenAI-compatible; endpoint/model/biaya perlu dipilih dan dikonfigurasi.
-- Object storage cloud permanen belum terintegrasi; runner GitHub Actions hanya sementara.
+- Object storage harus dikonfigurasi dengan bucket dan credential sendiri; belum ada bucket yang disiapkan.
 - Subtitle masih scene-level; sinkronisasi kata memerlukan forced alignment.
 - QC teknis belum menggantikan review visual manusia.
 - Belum ada auto-publish.
