@@ -1,30 +1,28 @@
 # Cloud Video Production Engine
 
-Fondasi dan implementasi MVP mesin produksi video pendek berbasis cloud dengan pipeline modular dan visual hybrid AI + Asset Library.
+Mesin produksi video pendek berbasis cloud untuk satu pengguna, dengan alur modular dan visual hybrid AI + Asset Library.
 
-## Sasaran MVP
-
-Satu pengguna dapat menyiapkan project, memvalidasi naskah yang telah disetujui, mengompilasi storyboard, menyiapkan subtitle, menghasilkan narasi melalui adapter TTS opsional, merender video vertikal, lalu menjalankan QC teknis. Persetujuan final tetap dilakukan manusia.
-
-## Standar output
+## Target output MVP
 
 - Vertikal 9:16, 1080 × 1920, 30 FPS.
-- Target awal 45 detik (1.350 frame).
+- Durasi target 45 detik (1.350 frame).
 - MP4 H.264 + AAC.
 - Narasi dan subtitle bahasa Indonesia.
-- Tidak ada auto-publish.
+- Tidak ada auto-publish; persetujuan final tetap manual.
 
 ## Stack
 
-- Remotion + React + TypeScript untuk komposisi.
+- Remotion + React + TypeScript untuk komposisi dan motion.
 - Python + Pydantic + Typer untuk engine dan CLI.
 - FFmpeg/ffprobe untuk finalisasi dan QC.
 - SQLite untuk state job dan katalog aset awal.
 - GitHub Actions untuk CI dan cloud render manual.
 
-## Mulai cepat
+## Persyaratan
 
-Persyaratan: Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
+Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
+
+## Mulai cepat
 
 ```bash
 python -m pip install -e ".[dev,tts]"
@@ -34,34 +32,42 @@ video-engine prepare examples/sample-project.json
 video-engine render examples/sample-project.json
 ```
 
-TTS opsional:
+## Alur AI ke video
 
-```bash
-video-engine synthesize examples/sample-project.json --output public/audio/narration.mp3
-```
+1. Atur `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODEL` dari penyedia OpenAI-compatible.
+2. Buat riset: `video-engine research "topik video"`.
+3. Buka dan periksa setiap sumber. Tandai klaim satu per satu setelah diverifikasi: `video-engine verify-research storage/research/research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
+4. Buat naskah: `video-engine generate-script storage/research/research.json`.
+5. Review naskah, lalu setujui dengan research packet: `video-engine approve-script storage/scripts/script.json --research-file storage/research/research.json`.
+6. Compile storyboard: `video-engine compile-storyboard storage/scripts/script.json --project-id video-001 --output storage/video-001.json`.
+7. Siapkan visual AI: `video-engine generate-visual "prompt visual" --output public/ai/scene-01.png`, atau masukkan aset berlisensi yang telah disetujui.
+8. Tambahkan path media ke scene JSON. Buat narasi opsional: `video-engine synthesize storage/video-001.json`.
+9. Jalankan `video-engine prepare storage/video-001.json` lalu `video-engine render storage/video-001.json`.
 
-Setelah itu isi `audio.narration_path` di project JSON dengan path relatif terhadap folder `public/`, misalnya `audio/narration.mp3`.
+AI provider hanya aktif jika endpoint, API key, dan model telah dikonfigurasi. Jangan pernah memasukkan secret ke Git. Output AI dan sumber harus diperiksa manusia.
 
-## CLI
+## CLI dan subsistem
 
-- `validate`: validasi schema dan approval gate.
-- `prepare`: hasilkan storyboard terstruktur dan draft subtitle scene-level.
-- `synthesize`: TTS opsional melalui Edge TTS adapter.
-- `render`: render Remotion, pastikan audio AAC tersedia, lalu QC.
-- `qc`: periksa file video yang sudah ada.
-- `catalog-register`: daftarkan metadata aset.
+- Research packet, sumber, dan verifikasi klaim.
+- Script draft dan approval gate.
+- Storyboard compiler dengan alokasi frame.
+- AI image provider adapter dan visual procedural/asset.
+- Asset catalog, checksum, dan approval lisensi.
+- Edge TTS adapter opsional.
+- Subtitle draft per scene.
+- Remotion timeline, camera motion, text overlays, fade/cut.
+- Pipeline state, dependency check, checksum reuse, dan retry.
+- FFmpeg/ffprobe QC.
+- GitHub Actions CI dan cloud render manual.
 
-## Struktur penting
+## Batas implementasi sebelum produksi rutin
 
-- `engine/`: model, orchestrator, state, asset catalog, provider adapters, subtitle, QC, CLI.
-- `src/remotion/`: komposisi video.
-- `examples/`: project contoh 45 detik.
-- `.github/workflows/`: CI dan render manual.
-- `docs/`: spesifikasi, arsitektur, pipeline, kontrak data, dan panduan operasi.
-
-## Catatan batas implementasi
-
-Fondasi engine dan jalur render telah disiapkan, tetapi belum diuji end-to-end pada runner GitHub Actions. Provider gambar AI eksternal belum dihubungkan ke vendor tertentu; visual AI memerlukan adapter, credential, dan pemeriksaan biaya/ketentuan. Asset Library saat ini menyediakan katalog dan pengaman lisensi dasar, bukan layanan object storage. Subtitle masih draft per scene, bukan word-level. Render cloud mengunggah artifact sementara, bukan penyimpanan permanen.
+- AI provider memakai API OpenAI-compatible; endpoint/model/biaya perlu dipilih dan dikonfigurasi.
+- Object storage cloud permanen belum terintegrasi; runner GitHub Actions hanya sementara.
+- Subtitle masih scene-level; sinkronisasi kata memerlukan forced alignment.
+- QC teknis belum menggantikan review visual manusia.
+- Belum ada auto-publish.
+- Waktu render baru dapat dipatok setelah benchmark.
 
 ## Dokumen
 

@@ -11,31 +11,38 @@ video-engine prepare examples/sample-project.json
 video-engine render examples/sample-project.json
 ```
 
-## Pipeline
-Pipeline runner mendukung urutan stage, dependency, status, retry setelah gagal, dan reuse hasil stage jika checksum input sama. State job disimpan di SQLite. Workflow Actions membatasi satu render aktif melalui concurrency group.
+## Konfigurasi AI
+Set environment `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODEL`. Adapter memakai pola endpoint OpenAI-compatible untuk Chat Completions dan Images. Nama model dan dukungan endpoint bergantung pada provider. Secret hanya boleh dimasukkan melalui environment atau secret manager.
 
 ## Riset dan naskah
-Riset disimpan sebagai packet berisi klaim dan sumber. Setiap klaim harus diperiksa manusia dan berstatus `verified` sebelum digunakan untuk naskah publikasi. Naskah wajib memuat hook, body, closing, dan referensi claim ID. Adapter `ScriptProvider` disediakan sebagai kontrak integrasi; vendor LLM belum diaktifkan.
+1. `video-engine research "topik"` membuat research packet. Semua klaim berstatus needs_review.
+2. Periksa setiap sumber secara manual, lalu tandai klaim satu per satu: `video-engine verify-research research.json CLAIM_ID --reviewer-note "Catatan pemeriksaan"`.
+3. `video-engine generate-script research.json` membuat naskah draft.
+4. `video-engine approve-script script.json --research-file research.json` hanya berhasil jika seluruh klaim yang dirujuk telah diverifikasi dan semua ID klaim valid.
+
+AI dapat menghasilkan referensi keliru. Operator wajib membuka sumber, memverifikasi klaim, memeriksa naskah, dan menilai biaya sebelum publikasi.
 
 ## Storyboard dan visual
-Storyboard compiler mengalokasikan durasi scene berdasarkan bobot panjang narasi dan menjaga total frame tepat. Naskah harus berstatus approved. Renderer mendukung visual prosedural atau media yang ditempatkan di folder Remotion `public/`, gerakan push/pull/pan, overlay teks, caption scene-level, serta fade/cut. Adapter AI visual tersedia sebagai kontrak, tetapi provider gambar eksternal belum dikonfigurasi.
+`video-engine compile-storyboard script.json --project-id ID --output project.json` mengalokasikan durasi scene berdasarkan bobot narasi dan menjaga total frame tepat. Naskah harus berstatus approved. Renderer mendukung visual prosedural atau media di folder Remotion `public/`, gerakan push/pull/pan, overlay teks, caption scene-level, serta fade/cut.
+
+`video-engine generate-visual "prompt" --output public/ai/scene.png` menggunakan provider image yang dikonfigurasi. Path pada JSON scene harus relatif terhadap `public/`.
 
 ## TTS
-`video-engine synthesize examples/sample-project.json --output public/audio/narration.mp3` menghasilkan satu track narasi dari teks seluruh scene. Isi `audio.narration_path` dengan path relatif ke folder `public/`. Edge TTS memerlukan jaringan dan tunduk pada ketentuan penyedia.
+`video-engine synthesize project.json --output public/audio/narration.mp3` menghasilkan satu track narasi dari teks seluruh scene. Isi `audio.narration_path` dengan path relatif ke folder `public/`. Edge TTS memerlukan jaringan dan tunduk pada ketentuan penyedia.
 
 ## Asset Library
 Daftarkan aset: `video-engine catalog-register ID PATH KIND LICENSE`. Aset baru selalu berstatus NEEDS_REVIEW. Persetujuan eksplisit: `video-engine catalog-approve ID --reviewer-note "Lisensi diperiksa"`. Aset UNVERIFIED tidak dapat disetujui; file yang berubah setelah didaftarkan harus didaftarkan ulang.
 
-## Storage
-Adapter filesystem lokal tersedia untuk persistensi pada host. GitHub Actions runner tetap bersifat sementara. Object storage eksternal (S3-compatible) belum dihubungkan dan harus dipilih serta dikonfigurasi sebelum produksi rutin.
+## Pipeline dan storage
+Pipeline runner mendukung dependency, status stage, retry setelah gagal, dan reuse output jika checksum input sama. State job disimpan di SQLite. Adapter filesystem lokal tersedia. GitHub Actions runner bersifat sementara; object storage eksternal S3-compatible belum diintegrasikan.
 
 ## Cloud render
-Jalankan workflow `Cloud Render` secara manual dari tab Actions. Output render dan laporan QC diunggah sebagai artifact sementara selama 7 hari. Artifact bukan pengganti object storage permanen.
+Workflow `Cloud Render` dapat dijalankan manual dari tab Actions. Workflow memasang FFmpeg dan browser Remotion, merender project, menjalankan QC, lalu mengunggah output sebagai artifact sementara selama 7 hari.
 
 ## Batas implementasi
-- Adapter kontrak riset/naskah dan visual tersedia; provider LLM/image belum diaktifkan.
-- Object storage eksternal belum diintegrasikan.
-- Subtitle masih draft/caption scene-level, bukan word-level alignment.
+- Provider AI menggunakan endpoint OpenAI-compatible; kecocokan fitur bergantung pada vendor/model.
+- Object storage cloud permanen belum diintegrasikan.
+- Subtitle masih scene-level, bukan word-level alignment.
 - Tidak ada auto-publish.
 - Waktu render belum dijanjikan sebelum benchmark.
 - QC teknis tidak menggantikan review visual manusia.

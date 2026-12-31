@@ -18,6 +18,79 @@ def load_project(path: Path) -> Project:
     return Project.model_validate_json(path.read_text(encoding="utf-8"))
 
 @app.command()
+def research(topic: str, output: Path = typer.Option(Path("storage/research/research.json"))):
+    """Generate a sourced research draft; every claim remains unverified pending human review."""
+    from .providers import OpenAICompatibleProvider
+    packet = OpenAICompatibleProvider().research(topic)
+    write_json(output, packet.model_dump(mode="json"))
+    print(f"[green]Research draft created:[/green] {output}")
+    print("Review every source and claim; AI-generated references are not automatically trusted.")
+
+@app.command()
+def verify_research(research_file: Path = typer.Argument(..., exists=True, readable=True),
+                    claim_id: str = typer.Argument(...),
+                    reviewer_note: str = typer.Option(...)):
+    """Mark one claim verified after a human has checked its cited evidence."""
+    data = json.loads(research_file.read_text(encoding="utf-8"))
+    claim = next((item for item in data.get("claims", []) if item.get("claim_id") == claim_id), None)
+    if claim is None:
+        raise typer.BadParameter(f"Unknown claim ID: {claim_id}")
+    if not claim.get("sources"):
+        raise typer.BadParameter("A claim without sources cannot be verified")
+    claim["verification_status"] = "verified"
+    claim["reviewer_note"] = reviewer_note
+    write_json(research_file, data)
+    print(f"[green]Claim verified:[/green] {claim_id}")
+
+@app.command()
+def generate_script(research_file: Path = typer.Argument(..., exists=True, readable=True),
+                    output: Path = typer.Option(Path("storage/scripts/script.json")),
+                    duration: int = typer.Option(45)):
+    """Generate an Indonesian script draft from a research packet."""
+    from .providers import OpenAICompatibleProvider
+    from .research import ResearchPacket
+    packet = ResearchPacket.model_validate_json(research_file.read_text(encoding="utf-8"))
+    draft = OpenAICompatibleProvider().generate_script(packet, duration)
+    write_json(output, draft.model_dump(mode="json"))
+    print(f"[green]Script draft created:[/green] {output}")
+    print("Script approval remains pending. Verify research claims before approval.")
+
+@app.command()
+def approve_script(script_file: Path = typer.Argument(..., exists=True, readable=True),
+                   research_file: Path = typer.Option(..., exists=True, readable=True)):
+    """Approve a script only after its claims have been verified against the research packet."""
+    from .research import ResearchPacket
+    from .script import ScriptDraft, validate_script_sources
+    packet = ResearchPacket.model_validate_json(research_file.read_text(encoding="utf-8"))
+    draft = ScriptDraft.model_validate_json(script_file.read_text(encoding="utf-8"))
+    validate_script_sources(draft, packet)
+    data = draft.model_dump(mode="json")
+    data["approval_status"] = "approved"
+    write_json(script_file, data)
+    print(f"[green]Script approved:[/green] {script_file}")
+
+@app.command()
+def compile_storyboard(script_file: Path = typer.Argument(..., exists=True, readable=True),
+                       project_id: str = typer.Option(...),
+                       output: Path = typer.Option(Path("storage/storyboard-project.json"))):
+    """Compile an approved script into timed scenes and a project JSON."""
+    from .script import ScriptDraft
+    from .storyboard import compile_storyboard as compile_script
+    draft = ScriptDraft.model_validate_json(script_file.read_text(encoding="utf-8"))
+    project = compile_script(draft, project_id)
+    write_json(output, project.model_dump(mode="json"))
+    print(f"[green]Storyboard project created:[/green] {output}")
+    print(f"Total frames: {project.total_frames}")
+
+@app.command()
+def generate_visual(prompt: str, output: Path = typer.Option(Path("public/ai/scene.png"))):
+    """Generate one AI visual using the configured image provider."""
+    from .providers import OpenAICompatibleProvider
+    path = OpenAICompatibleProvider().generate(prompt, output)
+    print(f"[green]Visual generated:[/green] {path}")
+    print("Use the path relative to public/ as visual.media_path in the scene JSON.")
+
+@app.command()
 def validate(project: Path = typer.Argument(..., exists=True, readable=True)):
     """Validate project schema, script approval, and scene timing."""
     item = load_project(project)
