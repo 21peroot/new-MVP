@@ -1,37 +1,67 @@
 # Cloud Video Production Engine
 
-Fondasi MVP untuk mesin produksi video pendek berbasis cloud dengan alur hybrid AI + Asset Library.
+Fondasi dan implementasi MVP mesin produksi video pendek berbasis cloud dengan pipeline modular dan visual hybrid AI + Asset Library.
 
-## Tujuan MVP
+## Sasaran MVP
 
-Menghasilkan video pengetahuan berbahasa Indonesia secara konsisten melalui pipeline yang dapat diulang, diuji, dan diaudit. Sistem dirancang untuk satu pengguna, cloud rendering, dan biaya operasional minimal.
+Satu pengguna dapat menyiapkan project, memvalidasi naskah yang telah disetujui, mengompilasi storyboard, menyiapkan subtitle, menghasilkan narasi melalui adapter TTS opsional, merender video vertikal, lalu menjalankan QC teknis. Persetujuan final tetap dilakukan manusia.
 
-## Standar output awal
+## Standar output
 
-- Rasio: vertikal 9:16
-- Resolusi: 1080 × 1920
-- Frame rate: 30 FPS
-- Durasi target MVP: 45 detik (1.350 frame)
-- Container: MP4
-- Video: H.264
-- Audio: AAC
-- Subtitle: Bahasa Indonesia
-- Publikasi: selalu memerlukan persetujuan manusia
+- Vertikal 9:16, 1080 × 1920, 30 FPS.
+- Target awal 45 detik (1.350 frame).
+- MP4 H.264 + AAC.
+- Narasi dan subtitle bahasa Indonesia.
+- Tidak ada auto-publish.
 
-## Arsitektur MVP
+## Stack
 
-- **Orchestrator:** mengatur tahapan produksi, status, retry, dan dependensi.
-- **Research & Script:** menyiapkan riset bersumber dan naskah.
-- **Storyboard:** mengubah naskah menjadi spesifikasi scene terstruktur.
-- **Visual:** menggabungkan visual AI, Asset Library, dan motion graphics prosedural.
-- **Audio:** mengelola narasi TTS, musik, dan efek suara.
-- **Timeline & Renderer:** menyusun scene dan merender dengan Remotion serta FFmpeg.
-- **Quality Control:** memeriksa hasil render sebelum review manusia.
-- **Cloud worker:** GitHub Actions untuk eksekusi job manual pada fase awal.
+- Remotion + React + TypeScript untuk komposisi.
+- Python + Pydantic + Typer untuk engine dan CLI.
+- FFmpeg/ffprobe untuk finalisasi dan QC.
+- SQLite untuk state job dan katalog aset awal.
+- GitHub Actions untuk CI dan cloud render manual.
 
-## Status implementasi
+## Mulai cepat
 
-Repository ini sedang memasuki tahap fondasi. Dokumen spesifikasi dan kontrak data menjadi acuan sebelum implementasi modul. Workflow render belum diaktifkan dan tidak ada publikasi otomatis.
+Persyaratan: Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
+
+```bash
+python -m pip install -e ".[dev,tts]"
+npm install
+video-engine validate examples/sample-project.json
+video-engine prepare examples/sample-project.json
+video-engine render examples/sample-project.json
+```
+
+TTS opsional:
+
+```bash
+video-engine synthesize examples/sample-project.json --output public/audio/narration.mp3
+```
+
+Setelah itu isi `audio.narration_path` di project JSON dengan path relatif terhadap folder `public/`, misalnya `audio/narration.mp3`.
+
+## CLI
+
+- `validate`: validasi schema dan approval gate.
+- `prepare`: hasilkan storyboard terstruktur dan draft subtitle scene-level.
+- `synthesize`: TTS opsional melalui Edge TTS adapter.
+- `render`: render Remotion, pastikan audio AAC tersedia, lalu QC.
+- `qc`: periksa file video yang sudah ada.
+- `catalog-register`: daftarkan metadata aset.
+
+## Struktur penting
+
+- `engine/`: model, orchestrator, state, asset catalog, provider adapters, subtitle, QC, CLI.
+- `src/remotion/`: komposisi video.
+- `examples/`: project contoh 45 detik.
+- `.github/workflows/`: CI dan render manual.
+- `docs/`: spesifikasi, arsitektur, pipeline, kontrak data, dan panduan operasi.
+
+## Catatan batas implementasi
+
+Fondasi engine dan jalur render telah disiapkan, tetapi belum diuji end-to-end pada runner GitHub Actions. Provider gambar AI eksternal belum dihubungkan ke vendor tertentu; visual AI memerlukan adapter, credential, dan pemeriksaan biaya/ketentuan. Asset Library saat ini menyediakan katalog dan pengaman lisensi dasar, bukan layanan object storage. Subtitle masih draft per scene, bukan word-level. Render cloud mengunggah artifact sementara, bukan penyimpanan permanen.
 
 ## Dokumen
 
@@ -40,12 +70,4 @@ Repository ini sedang memasuki tahap fondasi. Dokumen spesifikasi dan kontrak da
 - [Alur produksi](docs/production-flow.md)
 - [Kontrak data](docs/data-contracts.md)
 - [Rencana implementasi](docs/implementation-plan.md)
-
-## Prinsip
-
-1. Fakta harus dapat ditelusuri ke sumber.
-2. Setiap aset harus memiliki metadata dan status lisensi.
-3. Tahap yang gagal dapat diulang tanpa mengulang tahap yang tidak berubah.
-4. File media dan hasil render tidak disimpan di Git.
-5. Secret dan API key hanya disimpan melalui secret manager.
-6. Tidak ada auto-publish tanpa persetujuan manusia.
+- [Operasional engine](docs/engine-operations.md)

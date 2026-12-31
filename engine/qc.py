@@ -1,0 +1,35 @@
+from __future__ import annotations
+import json, shutil, subprocess
+from pathlib import Path
+
+def probe_video(path: Path) -> dict:
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        raise RuntimeError("ffprobe not found; install FFmpeg")
+    result = subprocess.run([ffprobe, "-v", "error", "-show_streams", "-show_format",
+      "-of", "json", str(path)], check=True, capture_output=True, text=True)
+    return json.loads(result.stdout)
+
+def run_qc(path: Path, width: int, height: int, fps: int, expected_seconds: float) -> dict:
+    report = {"file": str(path), "checks": {}, "passed": False}
+    if not path.is_file() or path.stat().st_size == 0:
+        report["checks"]["file_exists"] = False
+        return report
+    report["checks"]["file_exists"] = True
+    metadata = probe_video(path)
+    video = next((s for s in metadata.get("streams", []) if s.get("codec_type") == "video"), None)
+    audio = next((s for s in metadata.get("streams", []) if s.get("codec_type") == "audio"), None)
+    report["checks"]["video_stream"] = video is not None
+    report["checks"]["audio_stream"] = audio is not None
+    if video:
+        report["checks"]["resolution"] = video.get("width") == width and video.get("height") == height
+        rate = video.get("avg_frame_rate", "0/1").split("/")
+        actual = float(rate[0]) / float(rate[1]) if len(rate) == 2 and float(rate[1]) else 0
+        report["checks"]["fps"] = abs(actual - fps) < 0.05
+        report["checks"]["h264"] = video.get("codec_name") == "h264"
+    duration = float(metadata.get("format", {}).get("duration", 0))
+    report["duration_seconds"] = duration
+    report["checks"]["duration"] = abs(duration - expected_seconds) <= max(1.0, expected_seconds * .03)
+    report["checks"]["aac"] = bool(audio and audio.get("codec_name") == "aac")
+    report["passed"] = all(report["checks"].values())
+    return report

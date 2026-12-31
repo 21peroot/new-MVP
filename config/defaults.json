@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "output": {"width": 1080, "height": 1920, "fps": 30, "duration_target_seconds": 45, "codec": "h264", "audio_codec": "aac"},
+  "render": {"crf": 18, "pixel_format": "yuv420p", "concurrency": 2},
+  "branding": {"background": "#071426", "primary": "#1266A8", "accent": "#25C7D9", "gold": "#D6B66E", "font_family": "Arial"}
+}

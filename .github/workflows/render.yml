@@ -1,0 +1,42 @@
+name: Cloud Render
+on:
+  workflow_dispatch:
+    inputs:
+      project_file:
+        description: Project JSON path in repository
+        required: true
+        default: examples/sample-project.json
+permissions:
+  contents: read
+concurrency:
+  group: video-render
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install engine
+        run: |
+          python -m pip install .
+          npm install
+      - name: Render and QC
+        run: video-engine render "${{ inputs.project_file }}" --storage storage
+      - name: Upload render and QC
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-engine-output
+          path: |
+            storage/projects/**/renders/**
+            storage/projects/**/reports/**
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "project_id": "sample-cakrawala",
+  "title": "Mengapa langit tampak biru?",
+  "language": "id-ID",
+  "output": {"width": 1080, "height": 1920, "fps": 30, "duration_target_seconds": 45},
+  "scenes": [
+    {"scene_id":"scene-01","duration_frames":150,"narration":"Pernah bertanya mengapa langit terlihat biru?","visual":{"mode":"procedural","brief":"Judul pembuka kosmik","asset_ids":[]},"camera":{"movement":"slow_push_in"},"on_screen_text":["MENGAPA LANGIT BIRU?"],"transition_out":"fade","audio_cues":[]},
+    {"scene_id":"scene-02","duration_frames":450,"narration":"Cahaya matahari terdiri dari banyak warna. Saat memasuki atmosfer, molekul udara lebih kuat menyebarkan cahaya dengan panjang gelombang pendek, terutama biru.","visual":{"mode":"procedural","brief":"Diagram hamburan cahaya","asset_ids":[]},"camera":{"movement":"slow_pan"},"on_screen_text":["CAHAYA MATAHARI","HAMBURAN RAYLEIGH"],"transition_out":"cut","audio_cues":[]},
+    {"scene_id":"scene-03","duration_frames":450,"narration":"Cahaya biru tersebar ke berbagai arah di langit, sehingga mata kita menerima warna biru dari banyak bagian atmosfer.","visual":{"mode":"procedural","brief":"Atmosfer dan sinar cahaya biru","asset_ids":[]},"camera":{"movement":"slow_push_in"},"on_screen_text":["CAHAYA BIRU TERSEBAR"],"transition_out":"fade","audio_cues":[]},
+    {"scene_id":"scene-04","duration_frames":300,"narration":"Itulah sebabnya langit siang biasanya tampak biru. Fenomena sederhana yang memperlihatkan bagaimana cahaya dan atmosfer bekerja bersama.","visual":{"mode":"procedural","brief":"Penutup visual horizon","asset_ids":[]},"camera":{"movement":"slow_pull_out"},"on_screen_text":["SAINS ADA DI SEKITAR KITA"],"transition_out":"fade","audio_cues":[]}
+  ],
+  "audio": {"narration_path":null,"music_path":null,"voice":"id-ID-ArdiNeural"},
+  "approval": {"script":"approved","final":"pending"}
+}
