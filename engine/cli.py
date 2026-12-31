@@ -18,6 +18,17 @@ def load_project(path: Path) -> Project:
     return Project.model_validate_json(path.read_text(encoding="utf-8"))
 
 @app.command()
+def ideas(pillar: str = typer.Option("sains dan alam semesta"),
+          count: int = typer.Option(10),
+          output: Path = typer.Option(Path("storage/ideas/ideas.json"))):
+    """Generate candidate video topics for manual selection."""
+    from .providers import OpenAICompatibleProvider
+    batch = OpenAICompatibleProvider().generate_ideas(pillar, count)
+    write_json(output, batch.model_dump(mode="json"))
+    print(f"[green]Idea batch created:[/green] {output}")
+    print("Choose a topic manually before beginning research.")
+
+@app.command()
 def research(topic: str, output: Path = typer.Option(Path("storage/research/research.json"))):
     """Generate a sourced research draft; every claim remains unverified pending human review."""
     from .providers import OpenAICompatibleProvider

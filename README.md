@@ -32,22 +32,24 @@ video-engine prepare examples/sample-project.json
 video-engine render examples/sample-project.json
 ```
 
-## Alur AI ke video
+## Alur produksi AI ke video
 
 1. Atur `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODEL` dari penyedia OpenAI-compatible.
-2. Buat riset: `video-engine research "topik video"`.
-3. Buka dan periksa setiap sumber. Tandai klaim satu per satu setelah diverifikasi: `video-engine verify-research storage/research/research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
-4. Buat naskah: `video-engine generate-script storage/research/research.json`.
-5. Review naskah, lalu setujui dengan research packet: `video-engine approve-script storage/scripts/script.json --research-file storage/research/research.json`.
-6. Compile storyboard: `video-engine compile-storyboard storage/scripts/script.json --project-id video-001 --output storage/video-001.json`.
-7. Siapkan visual AI: `video-engine generate-visual "prompt visual" --output public/ai/scene-01.png`, atau masukkan aset berlisensi yang telah disetujui.
-8. Tambahkan path media ke scene JSON. Buat narasi opsional: `video-engine synthesize storage/video-001.json`.
-9. Jalankan `video-engine prepare storage/video-001.json` lalu `video-engine render storage/video-001.json`.
+2. Buat ide: `video-engine ideas --pillar "sains dan alam semesta" --count 10`.
+3. Pilih topik secara manual, lalu buat riset: `video-engine research "topik terpilih"`.
+4. Buka dan periksa setiap sumber. Tandai klaim satu per satu: `video-engine verify-research storage/research/research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
+5. Buat naskah: `video-engine generate-script storage/research/research.json`.
+6. Review naskah, lalu setujui dengan research packet: `video-engine approve-script storage/scripts/script.json --research-file storage/research/research.json`.
+7. Compile storyboard: `video-engine compile-storyboard storage/scripts/script.json --project-id video-001 --output storage/video-001.json`.
+8. Siapkan visual AI: `video-engine generate-visual "prompt visual" --output public/ai/scene-01.png`, atau gunakan aset yang lisensinya telah disetujui.
+9. Tambahkan path media ke scene JSON. Buat narasi opsional: `video-engine synthesize storage/video-001.json`.
+10. Jalankan `video-engine prepare storage/video-001.json`, lalu `video-engine render storage/video-001.json`.
 
 AI provider hanya aktif jika endpoint, API key, dan model telah dikonfigurasi. Jangan pernah memasukkan secret ke Git. Output AI dan sumber harus diperiksa manusia.
 
-## CLI dan subsistem
+## Subsistem
 
+- Idea generation dan topic selection manual.
 - Research packet, sumber, dan verifikasi klaim.
 - Script draft dan approval gate.
 - Storyboard compiler dengan alokasi frame.

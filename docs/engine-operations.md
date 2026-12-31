@@ -11,14 +11,17 @@ video-engine prepare examples/sample-project.json
 video-engine render examples/sample-project.json
 ```
 
+## Ide dan topik
+`video-engine ideas --pillar "sains dan alam semesta" --count 10` menghasilkan daftar ide. Pemilihan topik tetap manual sebelum riset dimulai.
+
 ## Konfigurasi AI
 Set environment `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODEL`. Adapter memakai pola endpoint OpenAI-compatible untuk Chat Completions dan Images. Nama model dan dukungan endpoint bergantung pada provider. Secret hanya boleh dimasukkan melalui environment atau secret manager.
 
 ## Riset dan naskah
-1. `video-engine research "topik"` membuat research packet. Semua klaim berstatus needs_review.
-2. Periksa setiap sumber secara manual, lalu tandai klaim satu per satu: `video-engine verify-research research.json CLAIM_ID --reviewer-note "Catatan pemeriksaan"`.
+1. `video-engine research "topik"` membuat research packet; semua klaim berstatus needs_review.
+2. Periksa setiap sumber manual, lalu tandai klaim: `video-engine verify-research research.json CLAIM_ID --reviewer-note "Catatan pemeriksaan"`.
 3. `video-engine generate-script research.json` membuat naskah draft.
-4. `video-engine approve-script script.json --research-file research.json` hanya berhasil jika seluruh klaim yang dirujuk telah diverifikasi dan semua ID klaim valid.
+4. `video-engine approve-script script.json --research-file research.json` hanya berhasil jika semua klaim dalam packet sudah diverifikasi dan ID klaim valid.
 
 AI dapat menghasilkan referensi keliru. Operator wajib membuka sumber, memverifikasi klaim, memeriksa naskah, dan menilai biaya sebelum publikasi.
 
