@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,7 +15,7 @@ from .storage_cli import app as storage_app
 
 app = typer.Typer(help="Cloud video production engine")
 app.add_typer(storage_app, name="storage")
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.getenv("VIDEO_ENGINE_ROOT", Path.cwd())).resolve()
 
 def load_project(path: Path) -> Project:
     return Project.model_validate_json(path.read_text(encoding="utf-8"))
@@ -133,6 +134,10 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
            storage: Path = typer.Option(Path("storage"))):
     """Render through Remotion, ensure an AAC track, and run technical QC."""
     item = load_project(project)
+    if not (ROOT / "package.json").is_file():
+        raise RuntimeError(
+            f"Remotion project not found at {ROOT}. Run from the repository root or set VIDEO_ENGINE_ROOT."
+        )
     base = ensure_project_dirs(storage, item.project_id)
     job_id = f"{item.project_id}-render"
     state = StateStore(storage / "engine-state.sqlite3")
