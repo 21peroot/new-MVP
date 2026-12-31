@@ -7,6 +7,7 @@ class StateStore:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
         self.db.execute("""CREATE TABLE IF NOT EXISTS stages (
           job_id TEXT NOT NULL, stage TEXT NOT NULL, status TEXT NOT NULL,
           input_checksum TEXT, output_uri TEXT, error TEXT,
@@ -25,5 +26,8 @@ class StateStore:
            now if status == "RUNNING" else None,
            now if status in ("COMPLETED", "FAILED") else None))
         self.db.commit()
+    def get_stage(self, job_id: str, stage: str):
+        row = self.db.execute("SELECT * FROM stages WHERE job_id=? AND stage=?", (job_id, stage)).fetchone()
+        return dict(row) if row else None
     def close(self):
         self.db.close()
