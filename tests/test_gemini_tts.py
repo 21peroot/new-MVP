@@ -59,7 +59,7 @@ def test_gemini_tts_writes_wav_and_uses_documented_speech_config(tmp_path: Path,
     assert speech_config["voiceConfig"]["voice"] == "Kore"
     part = payload["contents"][0]["parts"][0]
     assert part["text"] == "Halo dunia"  # TTS transcript must not contain spoken instructions
-    assert part["speechMetadata"]["style"] == "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
+    assert "speechMetadata" not in part
     assert "prebuiltVoiceConfig" not in speech_config["voiceConfig"]
 
 
