@@ -39,11 +39,11 @@ class GeminiTTSProvider:
         if not transcript:
             raise ValueError("TTS input text must not be empty")
 
-        # Gemini 3.8 TTS expects verbatim transcript text; style belongs in
-        # part.speechMetadata and the selected voice in voiceConfig.voice.
+        # Keep the transcript verbatim. The configured Flash TTS models do not
+        # consistently support speechMetadata; sending it causes HTTP 400 and
+        # prevents the router from trying the next model. Voice selection is
+        # supported through speechConfig for the configured model pool.
         part = {"text": transcript}
-        if self.style:
-            part["speechMetadata"] = {"style": self.style}
         payload = {
             "contents": [{"role": "user", "parts": [part]}],
             "generationConfig": {
