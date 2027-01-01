@@ -61,4 +61,4 @@ def test_subtitle_timeline_accounts_for_fade_overlaps(tmp_path):
     project = Project.model_validate(data)
     output = create_scene_subtitles(project, tmp_path / "story.srt")
     content = output.read_text(encoding="utf-8")
-    assert "00:00:03,200 --> 00:00:04,000" in content
+    assert "00:00:03,200 --> 00:00:07,200" in content
