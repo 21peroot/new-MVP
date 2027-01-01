@@ -16,7 +16,7 @@ def compile_storyboard(script: ScriptDraft, project_id: str, fps: int = 30) -> P
             scene_id=f"scene-{index:02d}",
             duration_frames=frames,
             narration=section.narration,
-            visual={"mode": "procedural", "brief": section.visual_direction or section.section},
+            visual={"mode": "ai", "brief": section.visual_direction or section.section, "prompt": section.visual_direction or section.section},
             camera={"movement": "slow_push_in" if index == 1 else "static"},
             on_screen_text=[section.section.upper()],
             transition_out="fade" if index == len(script.sections) else "cut"

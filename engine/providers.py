@@ -44,16 +44,22 @@ class CloudflareImageProvider:
         if not self.account_id or not self.token:
             raise RuntimeError("Cloudflare account ID/token is not configured")
         url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{self.model}"
-        result, _ = _request(url, method="POST", payload={"prompt": prompt},
+        result, content_type = _request(url, method="POST", payload={"prompt": prompt},
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180)
-        if not isinstance(result, dict) or not result.get("success", True):
-            raise RuntimeError("Cloudflare image generation failed")
-        image = (result.get("result") or {}).get("image")
-        if not image:
-            raise RuntimeError("Cloudflare returned no image data")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_bytes(base64.b64decode(image))
+        if isinstance(result, bytes) and content_type.startswith("image/"):
+            image_bytes = result
+        elif isinstance(result, dict) and result.get("success", True):
+            encoded = (result.get("result") or {}).get("image")
+            if not encoded:
+                raise RuntimeError("Cloudflare returned no image data")
+            image_bytes = base64.b64decode(encoded, validate=True)
+        else:
+            raise RuntimeError("Cloudflare image generation failed")
+        if not image_bytes.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
+            raise RuntimeError("Cloudflare response is not a recognized image file")
+        output_path.write_bytes(image_bytes)
         return output_path
 
 
@@ -62,7 +68,7 @@ class AIHordeImageProvider:
     def __init__(self):
         self.api_key = os.getenv("AI_HORDE_API_KEY", "0000000000")
         self.base = os.getenv("AI_HORDE_API_BASE", "https://aihorde.net/api/v2").rstrip("/")
-        self.wait_seconds = int(os.getenv("AI_HORDE_MAX_WAIT_SECONDS", "900"))
+        self.wait_seconds = int(os.getenv("AI_HORDE_MAX_WAIT_SECONDS", "240"))
 
     def generate(self, prompt: str, output_path: Path) -> Path:
         headers = {"apikey": self.api_key, "Client-Agent": "new-MVP:1.0:github.com/21peroot/new-MVP",
@@ -83,7 +89,7 @@ class AIHordeImageProvider:
                 img_url = generations[0].get("img")
                 if not img_url:
                     raise RuntimeError("AI Horde response did not contain an image URL")
-                image, content_type = _request(img_url, timeout=120)
+                image, _ = _request(img_url, timeout=120)
                 if not isinstance(image, bytes):
                     raise RuntimeError("AI Horde image download returned JSON instead of bytes")
                 output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -127,7 +133,7 @@ class KlingVideoProvider(_PaidVideoBase):
     def __init__(self):
         self.token = os.getenv("KLING_API_KEY", "")
         self.base = os.getenv("KLING_API_BASE", "https://api-singapore.klingai.com").rstrip("/")
-        self.model = os.getenv("KLING_VIDEO_MODEL", "kling-4.0")
+        self.model = os.getenv("KLING_VIDEO_MODEL", "kling-4.5-preview")
 
     def generate(self, prompt: str, output_path: Path, duration: int = 5) -> Path:
         self._require_opt_in("ENABLE_KLING")
@@ -227,7 +233,8 @@ class HeyGenAvatarProvider(_PaidVideoBase):
             raise ValueError("HEYGEN_AVATAR_ID and HEYGEN_VOICE_ID are required")
         created, _ = _request(self.base + "/v3/videos", method="POST",
             payload={"type": "avatar", "avatar_id": avatar_id, "script": script,
-                     "voice_id": voice_id, "aspect_ratio": "9:16", "resolution": "1080p"},
+                     "voice_id": voice_id, "aspect_ratio": "9:16", "output_format": "mp4",
+                     "caption": {"file_format": "srt", "style": "default"}},
             headers={"x-api-key": self.token, "Content-Type": "application/json"}, timeout=90)
         video_id = (created.get("data") or {}).get("video_id") or created.get("video_id")
         if not video_id:
@@ -248,7 +255,126 @@ class HeyGenAvatarProvider(_PaidVideoBase):
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 output_path.write_bytes(video)
                 return output_path
-            if status in ("failed", "error"):
-                raise RuntimeError("HeyGen avatar generation failed")
+            if status in ("failed", "error", "cancelled", "canceled"):
+                failure = data.get("failure_message") or data.get("error") or "unknown provider error"
+                raise RuntimeError(f"HeyGen avatar generation failed: {failure}")
             time.sleep(10)
         raise TimeoutError("HeyGen avatar task timed out")
+
+
+class GeminiTextProvider:
+    """Google AI Studio text generation adapter for ideas, research drafts and scripts.
+
+    Research citations generated by a language model are untrusted drafts and must
+    be opened and checked by a human before a claim can be approved.
+    """
+    def __init__(self):
+        self.api_key = os.getenv("GEMINI_API_KEY", "")
+        self.model = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash")
+        self.base = os.getenv(
+            "GEMINI_API_ENDPOINT", "https://generativelanguage.googleapis.com/v1beta"
+        ).rstrip("/")
+
+    def _json(self, instruction: str, schema_hint: str) -> dict:
+        if not self.api_key:
+            raise RuntimeError("GEMINI_API_KEY is required for text generation")
+        prompt = (
+            "Return only valid JSON. Do not use markdown fences. "
+            "Never claim that sources or factual claims have been independently verified.\n\n"
+            f"TASK:\n{instruction}\n\nJSON SHAPE:\n{schema_hint}"
+        )
+        result, _ = _request(
+            f"{self.base}/interactions",
+            method="POST",
+            payload={
+                "model": self.model,
+                "input": [{"type": "user_input", "content": [{"type": "text", "text": prompt}]}],
+                "response_format": {"type": "text", "mime_type": "application/json"},
+            },
+            headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
+            timeout=240,
+        )
+        if not isinstance(result, dict):
+            raise RuntimeError("Gemini text API returned an unexpected response")
+        raw = result.get("output_text", "")
+        if not raw:
+            blocks = []
+            for step in result.get("steps", []):
+                if step.get("type") == "model_output":
+                    blocks.extend(step.get("content", []))
+            raw = "\n".join(
+                block.get("text", "") for block in blocks if block.get("type") == "text"
+            )
+        # Compatibility with generateContent response fixtures.
+        if not raw:
+            candidates = result.get("candidates") or []
+            parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+            raw = "".join(part.get("text", "") for part in parts)
+        if not raw:
+            raise RuntimeError("Gemini text API returned no JSON content")
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Gemini text API returned invalid JSON") from exc
+        if not isinstance(parsed, dict):
+            raise RuntimeError("Gemini text API JSON root must be an object")
+        return parsed
+
+    def generate_ideas(self, pillar: str, count: int):
+        from .ideas import IdeaBatch
+        if count < 1 or count > 30:
+            raise ValueError("Idea count must be between 1 and 30")
+        data = self._json(
+            f"Buat {count} ide video pendek berbahasa Indonesia untuk pilar '{pillar}'. "
+            "Target audiens Indonesia. Hindari clickbait menyesatkan. Setiap ide memiliki "
+            "title, pillar, hook, angle, researchability, why_it_may_interest_viewers.",
+            '{"target_audience":"Indonesia","ideas":[{"title":"...","pillar":"...",'
+            '"hook":"...","angle":"...","researchability":"...",'
+            '"why_it_may_interest_viewers":"..."}]}',
+        )
+        return IdeaBatch.model_validate(data)
+
+    def research(self, topic: str):
+        from datetime import datetime, timezone
+        from .research import ResearchPacket
+        data = self._json(
+            f"Susun research draft berbahasa Indonesia tentang: {topic}. Buat 4-8 klaim "
+            "faktual yang relevan. Sertakan sumber nyata yang mungkin dapat diperiksa, "
+            "dengan title, publisher, URL, accessed_at ISO-8601, support_note. Jangan "
+            "mengarang DOI atau URL; jika ragu, masukkan sumber primer yang dikenal dan "
+            "beri catatan bahwa perlu diperiksa. Semua verification_status harus needs_review.",
+            '{"topic":"...","claims":[{"claim_id":"claim-001","text":"...",'
+            '"verification_status":"needs_review","reviewer_note":"", "sources":['
+            '{"title":"...","publisher":"...","url":"https://...",'
+            '"accessed_at":"2027-01-01T00:00:00Z","support_note":"..."}]}]}',
+        )
+        for claim in data.get("claims", []):
+            claim["verification_status"] = "needs_review"
+            for source in claim.get("sources", []):
+                source.setdefault("accessed_at", datetime.now(timezone.utc).isoformat())
+        return ResearchPacket.model_validate(data)
+
+    def generate_script(self, research, duration: int):
+        from .script import ScriptDraft
+        if duration < 15 or duration > 180:
+            raise ValueError("Script duration must be between 15 and 180 seconds")
+        claims = [
+            {"claim_id": c.claim_id, "text": c.text, "status": c.verification_status}
+            for c in research.claims
+        ]
+        data = self._json(
+            f"Buat naskah video dokumenter vertikal bahasa Indonesia berdurasi sekitar "
+            f"{duration} detik untuk topik '{research.topic}'. Struktur minimal hook, body, "
+            "closing. Gunakan hanya klaim dari daftar berikut; cantumkan claim_ids pada "
+            "section yang menggunakannya. Jangan menambah fakta baru. Set approval_status "
+            "pending. Berikan visual_direction konkret untuk tiap bagian. Klaim belum "
+            "diverifikasi tidak boleh ditulis sebagai kepastian.",
+            '{"title":"...","language":"id-ID","target_duration_seconds":45,'
+            '"approval_status":"pending","sections":[{"section":"hook",'
+            '"narration":"...","claim_ids":[],"visual_direction":"..."},'
+            '{"section":"body","narration":"...","claim_ids":[],"visual_direction":"..."},'
+            '{"section":"closing","narration":"...","claim_ids":[],"visual_direction":"..."}]}\n'
+            f"CLAIMS: {json.dumps(claims, ensure_ascii=False)}",
+        )
+        data["approval_status"] = "pending"
+        return ScriptDraft.model_validate(data)

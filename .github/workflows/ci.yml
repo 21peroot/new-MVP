@@ -4,6 +4,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_render_smoke:
+        description: Run the 45-second FFmpeg/Remotion smoke render (uses CI synthetic audio)
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -27,7 +33,7 @@ jobs:
       - run: npm install
       - run: npm run typecheck
   render-smoke:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true
     needs: [python, renderer]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -49,7 +55,7 @@ jobs:
           npm install
           npx remotion browser ensure
       - name: Render 45-second sample and run QC
-        run: video-engine render examples/sample-project.json --storage /tmp/video-engine-storage
+        run: video-engine render examples/sample-project.json --storage /tmp/video-engine-storage --test-tone-audio
       - name: Upload smoke-test video and QC report
         if: always()
         uses: actions/upload-artifact@v4

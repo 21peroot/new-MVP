@@ -1,82 +1,38 @@
-# Rencana Implementasi MVP
+# Status Implementasi MVP
 
-## Prinsip
+## Target sistem
 
-Bangun vertical slice yang bisa diuji lebih dahulu: satu input storyboard sederhana menjadi satu video hasil render, kemudian tambahkan otomatisasi produksi secara bertahap. Jangan membangun dashboard/API/storage kompleks sebelum jalur render terbukti.
+Satu pengguna menjalankan produksi video vertikal 45 detik melalui cloud workflow. Tidak ada auto-publish. Human approval tetap wajib untuk klaim riset, naskah, dan video final.
 
-## Fase 0 — Fondasi repository
-- Tetapkan struktur source dan dokumentasi.
-- Tetapkan kontrak data serta aturan konfigurasi.
-- Tambahkan aturan secret, ignore file media, dan dependency lock.
-- Tetapkan strategi test dan lint.
+## Komponen yang tersedia pada source saat ini
 
-**Selesai jika:** struktur dan kontrak disepakati serta repository dapat menjalankan pemeriksaan dasar.
+- Idea generation, research draft, dan script generation melalui Gemini text API.
+- Research packet dengan status verifikasi klaim dan approval gate naskah.
+- Storyboard compiler dengan alokasi frame deterministik.
+- Visual routing Cloudflare Workers AI → AI Horde, fallback procedural, dan katalog aset berlisensi.
+- Gemini 3.8 Flash TTS melalui REST Interactions API.
+- Musik global dan SFX per scene.
+- Remotion scene composition, camera movement, text overlays, caption scene-level, dan transisi.
+- FFmpeg normalization serta QC yang menolak audio hilang/senyap.
+- SQLite stage state, checksum cache, dan retry stage gagal.
+- Filesystem dan S3-compatible storage adapter.
+- GitHub Actions workflow manual untuk render cloud, QC, artifact, dan optional S3 persistence.
 
-## Fase 1 — Render proof of concept
-- Buat komposisi Remotion statis dengan beberapa scene.
-- Buat contoh narasi/audio dan subtitle lokal yang hak penggunaannya jelas.
-- Render MP4 1080×1920 pada 30 FPS.
-- Jalankan FFmpeg untuk pemeriksaan metadata dan audio.
-- Ukur durasi render dan penggunaan storage pada runner aktual.
+## Gerbang penerimaan
 
-**Selesai jika:** satu video uji lolos QC teknis. Hasil benchmark menjadi dasar estimasi performa; belum ada janji detik per produksi.
+1. Unit test Python lulus.
+2. TypeScript typecheck lulus.
+3. CI smoke render menghasilkan video H.264/AAC dengan tone sintetis dan lolos QC audio.
+4. Workflow produksi dengan Gemini key menghasilkan narasi asli, visual sesuai storyboard, dan video yang lolos QC.
+5. Provider AI live diverifikasi menggunakan akun pengguna hanya setelah izin eksplisit untuk pemanggilan API.
+6. Hasil akhir diperiksa manusia sebelum publikasi.
 
-## Fase 2 — Storyboard compiler dan timeline
-- Implementasikan schema dan validasi storyboard.
-- Konversi scene ke komposisi timeline.
-- Validasi total frame, subtitle, dan audio cue.
-- Tambahkan test untuk timing dan transisi.
+## Batas yang belum dapat dinyatakan selesai
 
-**Selesai jika:** storyboard valid menghasilkan timeline deterministik.
+- API provider live belum diuji dengan secret milik pengguna.
+- Typecheck dan full Remotion smoke render perlu dijalankan pada CI setelah source di-push; environment kerja ini tidak berhasil mengunduh dependency npm.
+- S3/R2 belum aktif sampai bucket dan credential disediakan.
+- Subtitle masih scene-level, bukan word-level.
+- Performa dan biaya aktual perlu diukur di runner cloud dan akun provider pengguna.
 
-## Fase 3 — Orchestrator
-- Implementasikan stage runner, state, log, dan dependency.
-- Tambahkan retry dan checksum cache.
-- Mulai dengan satu job aktif.
-- Simpan metadata job di SQLite.
-
-**Selesai jika:** stage gagal dapat diulang dan stage yang tidak berubah tidak diproses ulang.
-
-## Fase 4 — Hybrid visual dan Asset Library
-- Definisikan adapter provider AI.
-- Implementasikan katalog aset dan metadata lisensi.
-- Tambahkan pencarian aset sederhana.
-- Tambahkan motion graphics prosedural.
-- Blokir aset dengan lisensi belum diverifikasi.
-
-**Selesai jika:** scene dapat menggunakan visual AI, aset library, atau elemen prosedural dengan provenance tercatat.
-
-## Fase 5 — Audio, subtitle, dan QC
-- Definisikan adapter TTS Indonesia.
-- Tambahkan audio processing dan subtitle timing.
-- Tambahkan pemeriksaan file, codec, dimensi, FPS, durasi, stream audio, dan subtitle.
-- Buat laporan QC.
-
-**Selesai jika:** hasil render disertai laporan QC yang dapat ditelusuri.
-
-## Fase 6 — Cloud workflow
-- Tambahkan GitHub Actions workflow manual.
-- Atur permission minimum dan secrets.
-- Jalankan render dan QC di runner cloud.
-- Simpan output ke artifact sementara atau object storage eksternal.
-- Verifikasi kuota dan batas ukuran sesuai akun.
-
-**Selesai jika:** workflow manual menghasilkan dan menyediakan video serta laporan QC.
-
-## Fase 7 — Dashboard minimal (opsional setelah pipeline stabil)
-- Tampilkan daftar project/job dan status stage.
-- Izinkan input brief dan pemilihan storyboard.
-- Tampilkan hasil QC dan tautan output.
-- Approval final tetap eksplisit.
-
-## Prioritas risiko
-
-1. **Waktu render/kuota Actions:** ukur pada fase 1 sebelum memilih skala.
-2. **Storage:** jangan menyimpan media besar di Git; tetapkan storage eksternal sebelum produksi rutin.
-3. **Lisensi:** metadata wajib dan aset tidak terverifikasi diblokir.
-4. **Kualitas fakta:** sumber dan review klaim wajib.
-5. **Kualitas visual/audio:** QC otomatis ditambah review manusia.
-
-## Definisi MVP selesai
-
-MVP dianggap selesai ketika satu pengguna dapat memasukkan brief, meninjau naskah, menyetujui storyboard, menghasilkan video 45 detik vertikal melalui cloud workflow, memperoleh laporan QC, dan menyetujui hasil final secara manual.
+Dashboard/API multi-user dan auto-publishing tetap di luar lingkup MVP.

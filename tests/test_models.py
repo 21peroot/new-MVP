@@ -21,3 +21,19 @@ def test_duplicate_scene_ids_rejected():
     data["scenes"].append(data["scenes"][0])
     with pytest.raises(ValidationError):
         Project.model_validate(data)
+
+def test_project_id_path_traversal_is_rejected():
+    data = sample()
+    data["project_id"] = "../outside"
+    with pytest.raises(ValidationError):
+        Project.model_validate(data)
+
+
+def test_audio_cue_contract_validates_volume_and_timing_fields():
+    data = sample()
+    data["scenes"][0]["audio_cues"] = [{"media_path": "audio/whoosh.wav", "start_frame": 12, "duration_frames": 24, "volume": 0.5}]
+    project = Project.model_validate(data)
+    assert project.scenes[0].audio_cues[0].start_frame == 12
+    data["scenes"][0]["audio_cues"][0]["volume"] = 1.5
+    with pytest.raises(ValidationError):
+        Project.model_validate(data)

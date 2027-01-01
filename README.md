@@ -1,102 +1,108 @@
 # Cloud Video Production Engine
 
-Mesin produksi video pendek berbasis cloud untuk satu pengguna, dengan alur modular dan visual hybrid AI + Asset Library.
+Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan ide, research draft, script approval, storyboard, visual hybrid, Gemini TTS, timeline Remotion, FFmpeg, QC, dan ekspor. Tidak ada auto-publish.
 
-## Target output MVP
+## Target output
 
-- Vertikal 9:16, 1080 × 1920, 30 FPS.
-- Durasi target 45 detik (1.350 frame).
-- MP4 H.264 + AAC.
-- Narasi dan subtitle bahasa Indonesia.
-- Tidak ada auto-publish; persetujuan final tetap manual.
+- Vertikal 9:16, 1080 × 1920, 30 FPS, preset 45 detik.
+- MP4 H.264 + AAC, narasi Indonesia wajib, musik/SFX opsional.
+- Subtitle draft SRT dan caption scene-level di video.
+- Human approval untuk klaim riset, naskah, dan video final.
 
-## Stack
+## Stack dan prasyarat
 
-- Remotion + React + TypeScript untuk komposisi dan motion.
-- Python + Pydantic + Typer untuk engine dan CLI.
-- FFmpeg/ffprobe untuk finalisasi dan QC.
-- SQLite untuk state job dan katalog aset awal.
-- GitHub Actions untuk CI dan cloud render manual.
-- Adapter storage filesystem lokal dan S3-compatible.
-
-## Persyaratan
-
-Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
-
-## Mulai cepat
+- Python 3.11+, Pydantic, Typer, SQLite.
+- Node.js 20+, Remotion 4, React, TypeScript.
+- FFmpeg + ffprobe.
+- Google AI Studio Gemini API untuk text generation dan Gemini 3.8 Flash TTS.
+- Cloudflare Workers AI → AI Horde untuk image generation gratis/fallback.
+- Kling, Runway, HeyGen hanya jika operator mengaktifkan provider berbayar secara eksplisit.
+- Filesystem lokal atau storage S3-compatible (mis. Cloudflare R2) untuk persistensi.
 
 ```bash
 python -m pip install -e ".[dev,cloud]"
 npm install
-video-engine validate examples/sample-project.json
-video-engine prepare examples/sample-project.json
-video-engine render examples/sample-project.json
 ```
 
-## Alur produksi AI ke video
+## Konfigurasi
 
-1. Atur `AI_BASE_URL`, `AI_API_KEY`, `AI_TEXT_MODEL`, dan `AI_IMAGE_MODEL` bila memakai model teks OpenAI-compatible. Visual otomatis mencoba Cloudflare Workers AI lalu AI Horde; jika keduanya gagal, gunakan asset library/procedural.
-2. Buat ide: `video-engine ideas --pillar "sains dan alam semesta" --count 10`.
-3. Pilih topik secara manual, lalu buat riset: `video-engine research "topik terpilih"`.
-4. Buka dan periksa setiap sumber. Tandai klaim satu per satu: `video-engine verify-research storage/research/research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
-5. Buat naskah: `video-engine generate-script storage/research/research.json`.
-6. Review naskah, lalu setujui dengan research packet: `video-engine approve-script storage/scripts/script.json --research-file storage/research/research.json`.
-7. Compile storyboard: `video-engine compile-storyboard storage/scripts/script.json --project-id video-001 --output storage/video-001.json`.
-8. Siapkan visual AI: `video-engine generate-visual "prompt visual" --output public/ai/scene-01.png`, atau gunakan aset yang lisensinya telah disetujui.
-9. Tambahkan path media ke scene JSON. Buat narasi dengan Gemini TTS: isi `GEMINI_API_KEY` dari Google AI Studio, lalu jalankan `video-engine synthesize storage/video-001.json --output public/audio/narration.wav`.
-10. Jalankan `video-engine prepare storage/video-001.json`, lalu `video-engine render storage/video-001.json`.
+Salin `.env.example` ke environment runner atau masukkan credential di GitHub Actions Secrets. Jangan commit `.env` atau API key.
 
-## Provider visual, video, dan TTS
+Wajib untuk produksi dengan narasi otomatis:
 
-- Image: Cloudflare Workers AI FLUX.1 Schnell, lalu AI Horde sebagai fallback gratis. Jika gagal, pipeline harus memakai aset berlisensi yang telah disetujui atau motion graphics prosedural.
-- TTS: Gemini native audio melalui `generateContent`, default model `gemini-3.8-flash-tts`, menghasilkan WAV PCM 24 kHz. Atur `GEMINI_API_KEY` dan opsional `GEMINI_TTS_MODEL` / `GEMINI_TTS_STYLE`.
-- Video sinematik berbayar: Kling atau Runway melalui `video-engine generate-video`.
-- Presenter/avatar: HeyGen melalui `video-engine generate-presenter`.
-- Kling, Runway, dan HeyGen tidak dipanggil otomatis. Wajib set `ENABLE_PAID_GENERATION=true`, flag provider masing-masing (`ENABLE_KLING`, `ENABLE_RUNWAY`, `ENABLE_HEYGEN`) dan `PAID_GENERATION_MAX_USD` lebih dari nol. Variabel budget ini adalah persetujuan operator, bukan hard cap billing otomatis; periksa dan batasi pemakaian melalui dashboard masing-masing provider.
-- Di GitHub Actions, input `synthesize_narration` secara default false untuk mencegah penggunaan kuota tanpa sengaja. Aktifkan hanya saat ingin membuat narasi Gemini.
-- Simpan semua credential sebagai GitHub Actions Secrets; jangan commit key.
+- `GEMINI_API_KEY`
+- Opsional: `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), `GEMINI_TEXT_MODEL` (default `gemini-3.8-flash`), `GEMINI_TTS_STYLE`.
 
-## Object storage
+Visual gratis:
 
-Install dukungan cloud dengan `pip install -e ".[cloud]"`, lalu isi variabel S3 di environment/secret manager. Upload dan download:
+- `CLOUDFLARE_ACCOUNT_ID` dan `CLOUDFLARE_API_TOKEN`.
+- `AI_HORDE_API_KEY` untuk fallback komunitas.
+
+Penyimpanan S3/R2 opsional: `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`.
+
+## Alur produksi
+
+1. `video-engine ideas --pillar "sains dan alam semesta" --count 10` menghasilkan ide; pilih topik secara manual.
+2. `video-engine research "topik terpilih"` menghasilkan research draft. Semua sumber dan klaim AI dianggap belum diverifikasi.
+3. Buka sumber asli, cek dukungan setiap klaim, lalu tandai satu per satu: `video-engine verify-research research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
+4. `video-engine generate-script research.json` menghasilkan draft naskah.
+5. Review naskah, lalu `video-engine approve-script script.json --research-file research.json`.
+6. `video-engine compile-storyboard script.json --project-id video-001 --output video-001.json` membuat scene plan 45 detik.
+7. Scene dengan `visual.mode=ai` otomatis mencoba Cloudflare lalu AI Horde saat render; jika keduanya gagal, scene turun ke motion graphics prosedural. Scene `asset` harus menunjuk `asset_id` yang sudah disetujui di katalog lisensi.
+8. `video-engine render video-001.json --storage storage` otomatis membuat narasi Gemini jika `audio.narration_path` belum diisi. Jika API key/audio tidak tersedia, render gagal—tidak membuat video produksi senyap.
+9. Engine merender dengan Remotion, menormalkan mix audio dengan FFmpeg, membuat SRT, lalu menjalankan QC video dan audio.
+10. Review MP4 dan laporan QC secara manual sebelum dianggap final atau dipublikasikan.
+
+## Render cloud melalui GitHub Actions
+
+Jalankan workflow **Cloud Render** secara manual dari tab Actions dan pilih file project JSON. Workflow otomatis membuat TTS Gemini, visual AI untuk scene yang memerlukannya, merender, dan memeriksa audio/video. `GEMINI_API_KEY` wajib untuk proyek produksi yang belum memiliki narration file. Output tersedia sebagai artifact selama 7 hari. Jika S3-compatible secrets sudah disiapkan, output MP4, QC, dan SRT juga diunggah ke bucket.
+
+CI memakai `--test-tone-audio` khusus smoke test untuk menguji jalur audio tanpa menghabiskan kuota TTS. Opsi ini hanya untuk CI, bukan produksi.
+
+## Visual dan Asset Library
+
+- `ai`: generasi image gratis Cloudflare → AI Horde; fallback procedural jika provider tidak tersedia.
+- `asset`: memakai `asset_ids` yang harus sudah diregistrasi dan disetujui lisensinya.
+- `procedural`: motion graphics/diagram/typography tanpa provider eksternal.
+
+Registrasi dan review aset:
 
 ```bash
-video-engine storage upload storage/projects/video-001/renders/video-001.mp4 projects/video-001/renders/video-001.mp4
-video-engine storage download projects/video-001/renders/video-001.mp4 downloads/video-001.mp4
+video-engine catalog-register asset-001 ./footage.mp4 video CC-BY-4.0 --source-url https://example.org/asset
+video-engine catalog-approve asset-001 --reviewer-note "Lisensi dan atribusi diperiksa"
 ```
 
-## Subsistem
+Aset berlisensi `UNVERIFIED`, belum direview, hilang, atau berubah setelah checksum dicatat tidak dapat digunakan.
 
-- Idea generation dan topic selection manual.
-- Research packet, sumber, dan verifikasi klaim.
-- Script draft dan approval gate.
-- Storyboard compiler dengan alokasi frame.
-- Free-first image provider routing (Cloudflare Workers AI → AI Horde) dan visual procedural/asset.
-- Paid video adapters untuk Kling, Runway, serta presenter HeyGen dengan opt-in eksplisit.
-- Asset catalog, checksum, dan approval lisensi.
-- Gemini 3.8 Flash TTS melalui Google AI Studio Gemini API (WAV); Edge TTS tetap tersedia sebagai adapter legacy opsional.
-- Subtitle draft per scene.
-- Remotion timeline, camera motion, text overlays, fade/cut.
-- Pipeline state, dependency check, checksum reuse, dan retry.
-- FFmpeg/ffprobe QC.
-- Filesystem/S3-compatible storage adapters.
-- GitHub Actions CI dan cloud render manual.
+## Audio
 
-## Batas implementasi sebelum produksi rutin
+Gemini 3.8 Flash TTS memakai REST Interactions API `v1beta`, bukan endpoint `generateContent` lama. Output WAV diperiksa sebelum dimasukkan ke timeline. Musik opsional menggunakan `audio.music_path` relatif terhadap `public/` dan dicampur lebih rendah dari narasi. QC menolak stream audio hilang, terlalu pendek, atau hampir senyap.
 
-- Text idea/research/script generation masih memakai adapter OpenAI-compatible; endpoint/model/biaya perlu dipilih dan dikonfigurasi.
-- Adapter video berbayar belum divalidasi lewat panggilan API; model ID, akses akun, saldo, dan parameter provider perlu dikonfirmasi saat pengujian yang diizinkan.
-- Object storage harus dikonfigurasi dengan bucket dan credential sendiri; belum ada bucket yang disiapkan.
-- Subtitle masih scene-level; sinkronisasi kata memerlukan forced alignment.
-- QC teknis belum menggantikan review visual manusia.
-- Belum ada auto-publish.
-- Waktu render baru dapat dipatok setelah benchmark.
+Subtitle SRT saat ini bertingkat scene; timing kata-per-kata memerlukan forced alignment tambahan. Caption di video mengikuti pembagian teks scene, sehingga tetap perlu review manusia untuk ketepatan timing.
 
-## Dokumen
+## Provider berbayar
 
-- [Spesifikasi teknis](docs/technical-specification.md)
-- [Arsitektur](docs/architecture.md)
-- [Alur produksi](docs/production-flow.md)
-- [Kontrak data](docs/data-contracts.md)
-- [Rencana implementasi](docs/implementation-plan.md)
-- [Operasional engine](docs/engine-operations.md)
+Kling, Runway, dan HeyGen tidak pernah dipanggil otomatis oleh render. Perintah `video-engine generate-video` dan `video-engine generate-presenter` menyimpan output default ke `public/ai/`, sehingga hasilnya dapat direferensikan sebagai `visual.media_path` pada scene. Runway image-to-video membutuhkan URL gambar yang dapat diakses publik. Penggunaan lewat CLI membutuhkan `ENABLE_PAID_GENERATION=true`, flag provider terkait, API key, dan `PAID_GENERATION_MAX_USD` lebih dari nol. Nilai tersebut adalah gerbang persetujuan operator, **bukan hard cap billing otomatis**. Periksa kuota dan biaya langsung pada dashboard provider. Jangan aktifkan sampai penggunaan dan biaya disetujui.
+
+## Penyimpanan dan status
+
+- SQLite mencatat status stage/job dan katalog aset.
+- Filesystem lokal tersedia untuk development.
+- Adapter S3-compatible tersedia melalui `.[cloud]`; bucket/credential harus disediakan operator.
+- Git hanya menyimpan source, konfigurasi nonrahasia, dan dokumentasi. Media, cache, dan hasil render tidak boleh masuk Git.
+
+## Validasi lokal
+
+```bash
+python -m pytest -q
+python -m ruff check --select E4,E7,E9,F engine tests
+npm run typecheck
+```
+
+Smoke render lokal dapat memakai tone sintetis:
+
+```bash
+video-engine render examples/sample-project.json --storage /tmp/video-engine-storage --test-tone-audio
+```
+
+Jangan gunakan opsi tone sintetis untuk produksi. Benchmark durasi render dilakukan pada runner cloud yang sebenarnya. QC otomatis tidak menggantikan pemeriksaan visual dan editorial manusia.

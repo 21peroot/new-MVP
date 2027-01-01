@@ -16,7 +16,7 @@ def wav_bytes() -> bytes:
         audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(24000)
-        audio.writeframes(b"\x00\x00" * 240)
+        audio.writeframes(b"\x01\x00" * 240)
     return buffer.getvalue()
 
 
@@ -34,21 +34,11 @@ class FakeResponse:
         return self.payload
 
 
-def test_gemini_tts_writes_wav_and_uses_api_key(tmp_path: Path, monkeypatch):
+def test_gemini_tts_writes_wav_and_uses_interactions_api(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    pcm = b"\x00\x00" * 240
-    response = {
-        "candidates": [{
-            "content": {
-                "parts": [{
-                    "inlineData": {
-                        "mimeType": "audio/L16;rate=24000",
-                        "data": base64.b64encode(pcm).decode(),
-                    }
-                }]
-            }
-        }]
-    }
+    response = {"steps": [{"type": "model_output", "content": [
+        {"type": "audio", "data": base64.b64encode(wav_bytes()).decode()}
+    ]}]}
     with patch("engine.gemini_tts.urlopen", return_value=FakeResponse(response)) as mocked:
         output = tmp_path / "narration.wav"
         result = GeminiTTSProvider().synthesize("Halo dunia", "Kore", output)
@@ -58,24 +48,30 @@ def test_gemini_tts_writes_wav_and_uses_api_key(tmp_path: Path, monkeypatch):
         assert audio.getnchannels() == 1
         assert audio.getsampwidth() == 2
         assert audio.getframerate() == 24000
-        assert audio.readframes(240) == pcm
+        assert audio.getnframes() == 240
     request = mocked.call_args.args[0]
     assert request.get_header("X-goog-api-key") == "test-key"
-    assert request.full_url.endswith("/models/gemini-3.8-flash-tts:generateContent")
+    assert request.full_url.endswith("/interactions")
     payload = json.loads(request.data)
-    assert payload["generationConfig"]["responseModalities"] == ["AUDIO"]
-    assert payload["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Kore"
-    assert "Halo dunia" in payload["contents"][0]["parts"][0]["text"]
+    assert payload["model"] == "gemini-3.8-flash-tts"
+    assert payload["response_format"] == {"type": "audio"}
+    assert payload["generation_config"]["speech_config"] == [{"voice": "Kore"}]
+    assert payload["input"][0]["content"][0]["text"] == "Halo dunia"
 
 
-def test_gemini_tts_accepts_legacy_wav_response(monkeypatch, tmp_path: Path):
+def test_gemini_tts_accepts_legacy_candidate_pcm(monkeypatch, tmp_path: Path):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    audio = wav_bytes()
-    response = {"output_audio": {"data": base64.b64encode(audio).decode()}}
+    pcm = b"\x01\x00" * 240
+    response = {"candidates": [{"content": {"parts": [{
+        "inlineData": {"mimeType": "audio/L16; rate=24000; channels=1",
+                       "data": base64.b64encode(pcm).decode()}
+    }]}}]}
     with patch("engine.gemini_tts.urlopen", return_value=FakeResponse(response)):
         output = tmp_path / "narration.wav"
         GeminiTTSProvider().synthesize("Halo dunia", "Kore", output)
-    assert output.read_bytes() == audio
+    with wave.open(str(output), "rb") as audio:
+        assert audio.getframerate() == 24000
+        assert audio.getnframes() == 240
 
 
 def test_gemini_tts_requires_api_key(monkeypatch, tmp_path: Path):

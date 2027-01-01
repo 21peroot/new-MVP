@@ -25,8 +25,8 @@ def ideas(pillar: str = typer.Option("sains dan alam semesta"),
           count: int = typer.Option(10),
           output: Path = typer.Option(Path("storage/ideas/ideas.json"))):
     """Generate candidate video topics for manual selection."""
-    from .providers import OpenAICompatibleProvider
-    batch = OpenAICompatibleProvider().generate_ideas(pillar, count)
+    from .providers import GeminiTextProvider
+    batch = GeminiTextProvider().generate_ideas(pillar, count)
     write_json(output, batch.model_dump(mode="json"))
     print(f"[green]Idea batch created:[/green] {output}")
     print("Choose a topic manually before beginning research.")
@@ -34,8 +34,8 @@ def ideas(pillar: str = typer.Option("sains dan alam semesta"),
 @app.command()
 def research(topic: str, output: Path = typer.Option(Path("storage/research/research.json"))):
     """Generate a sourced research draft; every claim remains unverified pending human review."""
-    from .providers import OpenAICompatibleProvider
-    packet = OpenAICompatibleProvider().research(topic)
+    from .providers import GeminiTextProvider
+    packet = GeminiTextProvider().research(topic)
     write_json(output, packet.model_dump(mode="json"))
     print(f"[green]Research draft created:[/green] {output}")
     print("Review every source and claim; AI-generated references are not automatically trusted.")
@@ -61,10 +61,10 @@ def generate_script(research_file: Path = typer.Argument(..., exists=True, reada
                     output: Path = typer.Option(Path("storage/scripts/script.json")),
                     duration: int = typer.Option(45)):
     """Generate an Indonesian script draft from a research packet."""
-    from .providers import OpenAICompatibleProvider
+    from .providers import GeminiTextProvider
     from .research import ResearchPacket
     packet = ResearchPacket.model_validate_json(research_file.read_text(encoding="utf-8"))
-    draft = OpenAICompatibleProvider().generate_script(packet, duration)
+    draft = GeminiTextProvider().generate_script(packet, duration)
     write_json(output, draft.model_dump(mode="json"))
     print(f"[green]Script draft created:[/green] {output}")
     print("Script approval remains pending. Verify research claims before approval.")
@@ -106,7 +106,7 @@ def generate_visual(prompt: str, output: Path = typer.Option(Path("public/ai/sce
 
 
 @app.command()
-def generate_video(prompt: str, output: Path = typer.Option(Path("storage/video/scene.mp4")),
+def generate_video(prompt: str, output: Path = typer.Option(Path("public/ai/scene.mp4")),
                    provider: str = typer.Option("kling", help="kling or runway"),
                    image_url: str = typer.Option("", help="Public image URL required by Runway"),
                    duration: int = typer.Option(5, min=5, max=15)):
@@ -117,6 +117,8 @@ def generate_video(prompt: str, output: Path = typer.Option(Path("storage/video/
     elif provider == "runway":
         if not image_url:
             raise typer.BadParameter("--image-url is required for Runway image-to-video")
+        if duration not in (5, 10):
+            raise typer.BadParameter("Runway Gen-4 Turbo duration must be 5 or 10 seconds")
         from .providers import RunwayVideoProvider
         path = RunwayVideoProvider().generate(image_url, prompt, output, duration)
     else:
@@ -125,7 +127,7 @@ def generate_video(prompt: str, output: Path = typer.Option(Path("storage/video/
 
 
 @app.command()
-def generate_presenter(script: str, output: Path = typer.Option(Path("storage/video/presenter.mp4")),
+def generate_presenter(script: str, output: Path = typer.Option(Path("public/ai/presenter.mp4")),
                        avatar_id: str = typer.Option(""), voice_id: str = typer.Option("")):
     """Generate a HeyGen avatar presenter video; requires explicit paid-generation opt-in."""
     from .providers import HeyGenAvatarProvider
@@ -144,67 +146,338 @@ def prepare(project: Path = typer.Argument(..., exists=True, readable=True),
     """Compile storyboard and scene-level subtitle draft."""
     print(json.dumps(prepare_project(load_project(project), storage), indent=2))
 
+def _public_file(relative_path: str) -> Path:
+    """Resolve a Remotion staticFile path safely beneath the repository public/ folder."""
+    clean = relative_path.replace("\\", "/").lstrip("/")
+    if clean.startswith("public/"):
+        clean = clean[7:]
+    target = (ROOT / "public" / clean).resolve()
+    public_root = (ROOT / "public").resolve()
+    if target != public_root and public_root not in target.parents:
+        raise ValueError(f"Media path escapes public/: {relative_path}")
+    return target
+
+
+def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]:
+    """Resolve requested AI/library visuals; gracefully degrade AI scenes to procedural."""
+    warnings: list[str] = []
+    for scene in item.scenes:
+        visual = scene.visual
+        if visual.mode == "asset":
+            if not visual.asset_ids:
+                raise ValueError(f"Scene {scene.scene_id} uses asset mode but has no approved asset ID")
+            from .assets import AssetCatalog
+            catalog = AssetCatalog(storage / "asset-library.sqlite3")
+            try:
+                record = catalog.get_approved(visual.asset_ids[0])
+            finally:
+                catalog.close()
+            source = Path(record["path"])
+            destination = _public_file(f"assets/{visual.asset_ids[0]}-{source.name}")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if source.resolve() != destination.resolve():
+                shutil.copy2(source, destination)
+            visual.media_path = f"assets/{visual.asset_ids[0]}-{source.name}"
+            continue
+        if visual.media_path:
+            media = _public_file(visual.media_path)
+            if not media.is_file():
+                raise FileNotFoundError(f"Scene {scene.scene_id} media not found: {media}")
+            continue
+        if visual.mode == "ai":
+            prompt = (visual.prompt or visual.brief) + ". Vertical 9:16 composition, cinematic documentary realism, clear focal subject, safe crop margins, no text or watermark."
+            relative = f"ai/{project_id}-{scene.scene_id}.png"
+            destination = _public_file(relative)
+            if destination.is_file() and destination.stat().st_size > 1024:
+                visual.media_path = relative
+                continue
+            try:
+                from .providers import FreeFirstImageRouter
+                FreeFirstImageRouter().generate(prompt, destination)
+                visual.media_path = f"ai/{project_id}-{scene.scene_id}.png"
+            except Exception as exc:
+                visual.mode = "procedural"
+                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural ({type(exc).__name__})")
+    return warnings
+
+
 @app.command()
 def synthesize(project: Path = typer.Argument(..., exists=True, readable=True),
                output: Path = typer.Option(Path("public/audio/narration.wav"))):
-    """Generate Indonesian narration using Gemini TTS (Google AI Studio API)."""
+    """Generate Gemini narration and write its public/relative path into the project JSON."""
     item = load_project(project)
     script = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
     if not script:
         raise typer.BadParameter("No narration text found in project scenes")
+    destination = output if output.is_absolute() else (ROOT / output)
     from .gemini_tts import GeminiTTSProvider
-    GeminiTTSProvider().synthesize(script, item.audio.voice, output)
-    print(f"[green]Narration created:[/green] {output}")
-    print("Set audio.narration_path to the path relative to public/ before rendering.")
+    GeminiTTSProvider().synthesize(script, item.audio.voice, destination)
+    public_root = (ROOT / "public").resolve()
+    try:
+        relative = destination.resolve().relative_to(public_root).as_posix()
+    except ValueError as exc:
+        raise typer.BadParameter("Narration output must be inside the Remotion public/ directory") from exc
+    data = json.loads(project.read_text(encoding="utf-8"))
+    data.setdefault("audio", {})["narration_path"] = relative
+    write_json(project, data)
+    print(f"[green]Narration created and linked:[/green] {destination} ({relative})")
+
 
 @app.command()
 def render(project: Path = typer.Argument(..., exists=True, readable=True),
-           storage: Path = typer.Option(Path("storage"))):
-    """Render through Remotion, ensure an AAC track, and run technical QC."""
+           storage: Path = typer.Option(Path("storage")),
+           test_tone_audio: bool = typer.Option(False, "--test-tone-audio", help="CI-only synthetic audio; never use for production.")):
+    """Run the dependency-aware production pipeline and reject missing or silent narration."""
+    import hashlib
+    from .pipeline import PipelineRunner, StageTask
     item = load_project(project)
     if not (ROOT / "package.json").is_file():
         raise RuntimeError(
             f"Remotion project not found at {ROOT}. Run from the repository root or set VIDEO_ENGINE_ROOT."
         )
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        raise RuntimeError("FFmpeg and ffprobe are required for render and QC")
+
     base = ensure_project_dirs(storage, item.project_id)
     job_id = f"{item.project_id}-render"
     state = StateStore(storage / "engine-state.sqlite3")
-    checksum = sha256_file(project)
-    state.set_stage(job_id, "render", "RUNNING", checksum)
-    try:
-        props_path = base / "storyboards" / "render-props.json"
+    runner = PipelineRunner(state, job_id)
+    source_checksum = sha256_file(project)
+    warnings: list[str] = []
+    visual_manifest = base / "storyboards" / "visual-manifest.json"
+    narration_path_holder: dict[str, Path] = {}
+    props_path = base / "storyboards" / "render-props.json"
+    output = base / "renders" / f"{item.project_id}.mp4"
+    report_path = base / "reports" / "qc.json"
+
+    def checksum(*parts: str) -> str:
+        digest = hashlib.sha256()
+        for part in parts:
+            digest.update(part.encode("utf-8"))
+            digest.update(b"\0")
+        return digest.hexdigest()
+
+    def uri(path: Path) -> str:
+        return "file://" + str(path.resolve())
+
+    asset_signatures: dict[str, str] = {}
+    asset_scenes = [scene for scene in item.scenes if scene.visual.mode == "asset"]
+    if asset_scenes:
+        from .assets import AssetCatalog
+        catalog = AssetCatalog(storage / "asset-library.sqlite3")
+        try:
+            for scene in asset_scenes:
+                if not scene.visual.asset_ids:
+                    raise ValueError(f"Scene {scene.scene_id} uses asset mode but has no approved asset ID")
+                asset_id = scene.visual.asset_ids[0]
+                record = catalog.get_approved(asset_id)
+                asset_signatures[asset_id] = record["checksum_sha256"]
+        finally:
+            catalog.close()
+
+    # Include every referenced local media file in cache keys. A path can stay
+    # unchanged while its bytes are replaced; path-only caching would then reuse
+    # stale visuals, music, or sound effects.
+    media_signatures: dict[str, str] = {}
+    referenced_media = set()
+    for scene in item.scenes:
+        if scene.visual.media_path:
+            referenced_media.add(scene.visual.media_path)
+        for cue in scene.audio_cues:
+            referenced_media.add(cue.media_path)
+    if item.audio.music_path:
+        referenced_media.add(item.audio.music_path)
+    for relative in sorted(referenced_media):
+        media_path = _public_file(relative)
+        if media_path.is_file():
+            media_signatures[relative] = sha256_file(media_path)
+        else:
+            media_signatures[relative] = "missing"
+
+    visual_input = checksum(
+        source_checksum,
+        os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"),
+        os.getenv("AI_HORDE_MAX_WAIT_SECONDS", "240"),
+        json.dumps(asset_signatures, sort_keys=True),
+        json.dumps(media_signatures, sort_keys=True),
+    )
+    previous_visual_stage = state.get_stage(job_id, "visuals") or {}
+    if previous_visual_stage.get("status") == "COMPLETED" and visual_manifest.is_file():
+        cached_manifest = json.loads(visual_manifest.read_text(encoding="utf-8"))
+        missing_media = [
+            scene_id for scene_id, visual in cached_manifest.items()
+            if visual.get("media_path") and not _public_file(visual["media_path"]).is_file()
+        ]
+        if missing_media:
+            state.set_stage(job_id, "visuals", "FAILED", visual_input,
+                            error="Cached media missing: " + ", ".join(missing_media))
+    audio_input = checksum(
+        source_checksum,
+        "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
+        os.getenv("GEMINI_TTS_STYLE", ""), item.audio.voice, "audio-fit-v1",
+    )
+    if item.audio.narration_path:
+        existing_audio = _public_file(item.audio.narration_path)
+        if existing_audio.is_file():
+            audio_input = checksum(audio_input, sha256_file(existing_audio))
+    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v2")
+    renderer_sources = sorted((ROOT / "src" / "remotion").glob("**/*"))
+    renderer_signatures = {
+        path.relative_to(ROOT).as_posix(): sha256_file(path)
+        for path in renderer_sources if path.is_file()
+    }
+    render_input = checksum(
+        timeline_input,
+        sha256_file(ROOT / "package.json"),
+        json.dumps(renderer_signatures, sort_keys=True),
+        "renderer-v3",
+    )
+    # File metadata makes QC rerun when a cached MP4 is externally replaced or
+    # modified, even if its render inputs have not changed.
+    output_fingerprint = (
+        f"{output.stat().st_size}:{output.stat().st_mtime_ns}" if output.is_file() else "missing"
+    )
+    qc_input = checksum(render_input, output_fingerprint, "audio-qc-v4-subtitle")
+
+    def make_visuals() -> str:
+        warnings.extend(_prepare_visuals(item, item.project_id, storage))
+        manifest = {
+            scene.scene_id: {"mode": scene.visual.mode, "media_path": scene.visual.media_path}
+            for scene in item.scenes
+        }
+        write_json(visual_manifest, manifest)
+        return uri(visual_manifest)
+
+    def make_audio() -> str:
+        if test_tone_audio:
+            tone_path = _public_file(f"audio/{item.project_id}-ci-tone.wav")
+            tone_path.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([
+                "ffmpeg", "-y", "-f", "lavfi", "-i",
+                "sine=frequency=440:duration=" + str(item.total_frames / item.output.fps),
+                "-ar", "24000", "-ac", "1", str(tone_path),
+            ], check=True, capture_output=True)
+            narration_path_holder["path"] = tone_path
+            return uri(tone_path)
+
+        if item.audio.narration_path:
+            audio_path = _public_file(item.audio.narration_path)
+            if not audio_path.is_file():
+                raise FileNotFoundError(f"Narration audio file not found: {audio_path}")
+        else:
+            narration = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
+            if not narration:
+                raise RuntimeError("Project has no narration text; refusing to render a silent production video")
+            from .gemini_tts import GeminiTTSProvider
+            audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
+            GeminiTTSProvider().synthesize(narration, item.audio.voice, audio_path)
+        audio_probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            check=True, capture_output=True, text=True,
+        )
+        audio_seconds = float(audio_probe.stdout.strip())
+        expected_seconds = item.total_frames / item.output.fps
+        tempo = audio_seconds / expected_seconds
+        if tempo < 0.80 or tempo > 1.12:
+            raise RuntimeError(
+                f"Narration length {audio_seconds:.1f}s cannot fit the {expected_seconds:.1f}s timeline "
+                "without unnatural speed changes. Expand or shorten the approved script."
+            )
+        if abs(tempo - 1.0) > 0.015:
+            fitted_path = _public_file(f"audio/{item.project_id}-narration-fitted.wav")
+            fitted_path.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([
+                "ffmpeg", "-y", "-i", str(audio_path), "-af", f"atempo={tempo:.5f}",
+                "-t", f"{expected_seconds:.3f}", "-c:a", "pcm_s16le", str(fitted_path),
+            ], check=True, capture_output=True)
+            audio_path = fitted_path
+        narration_path_holder["path"] = audio_path
+        return uri(audio_path)
+
+    def make_timeline() -> str:
+        visual_state = state.get_stage(job_id, "visuals") or {}
+        manifest_uri = visual_state.get("output_uri", "")
+        manifest_path = Path(manifest_uri[7:]) if manifest_uri.startswith("file://") else visual_manifest
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for scene in item.scenes:
+            resolved = manifest.get(scene.scene_id, {})
+            scene.visual.mode = resolved.get("mode", scene.visual.mode)
+            scene.visual.media_path = resolved.get("media_path")
+
+        audio_state = state.get_stage(job_id, "audio") or {}
+        audio_uri = audio_state.get("output_uri", "")
+        audio_path = Path(audio_uri[7:]) if audio_uri.startswith("file://") else narration_path_holder.get("path")
+        if audio_path is None or not audio_path.is_file():
+            raise RuntimeError("Narration stage did not produce a readable audio file")
+        try:
+            item.audio.narration_path = audio_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        except ValueError as exc:
+            raise RuntimeError("Narration audio must be inside the Remotion public/ directory") from exc
+        if item.audio.music_path:
+            music_path = _public_file(item.audio.music_path)
+            if not music_path.is_file():
+                raise FileNotFoundError(f"Music audio file not found: {music_path}")
+        for scene in item.scenes:
+            for cue in scene.audio_cues:
+                cue_path = _public_file(cue.media_path)
+                if not cue_path.is_file():
+                    raise FileNotFoundError(f"Audio cue not found for {scene.scene_id}: {cue_path}")
+                if cue.start_frame >= scene.duration_frames:
+                    raise ValueError(f"Audio cue starts outside scene {scene.scene_id}")
+
         write_json(props_path, item.model_dump(mode="json"))
-        output = base / "renders" / f"{item.project_id}.mp4"
-        if not shutil.which("npm"):
-            raise RuntimeError("npm not found")
+        from .subtitles import create_scene_subtitles
+        create_scene_subtitles(item, base / "subtitles" / f"{item.project_id}.srt")
+        return uri(props_path)
+
+    def render_video() -> str:
         command = ["npm", "run", "render", "--", str(output), "--props", str(props_path),
                    "--codec", "h264", "--fps", str(item.output.fps),
                    "--width", str(item.output.width), "--height", str(item.output.height)]
         subprocess.run(command, cwd=ROOT, check=True)
-        ffprobe, ffmpeg = shutil.which("ffprobe"), shutil.which("ffmpeg")
-        if not ffprobe or not ffmpeg:
-            raise RuntimeError("FFmpeg and ffprobe are required for finalization and QC")
-        metadata = json.loads(subprocess.run(
-            [ffprobe, "-v", "error", "-show_streams", "-of", "json", str(output)],
-            check=True, capture_output=True, text=True).stdout)
-        has_audio = any(s.get("codec_type") == "audio" for s in metadata.get("streams", []))
-        if not has_audio:
-            silent = output.with_name(output.stem + ".with-audio.mp4")
-            subprocess.run([ffmpeg, "-y", "-i", str(output), "-f", "lavfi", "-i",
-                "anullsrc=channel_layout=stereo:sample_rate=48000", "-map", "0:v:0", "-map", "1:a:0",
-                "-c:v", "copy", "-c:a", "aac", "-shortest", str(silent)], check=True)
-            silent.replace(output)
+        if not output.is_file() or output.stat().st_size == 0:
+            raise RuntimeError("Remotion completed without a non-empty MP4")
+        return uri(output)
+
+    def quality_control() -> str:
+        if not output.is_file():
+            raise FileNotFoundError(output)
+        # Re-encode the real mix to normalized AAC; never synthesize a silent fallback track.
+        normalized = output.with_name(output.stem + ".normalized.mp4")
+        subprocess.run([
+            "ffmpeg", "-y", "-i", str(output), "-map", "0:v:0", "-map", "0:a:0",
+            "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac",
+            "-b:a", "192k", "-movflags", "+faststart", str(normalized),
+        ], check=True, capture_output=True)
+        normalized.replace(output)
         expected = item.total_frames / item.output.fps
-        report = run_qc(output, item.output.width, item.output.height, item.output.fps, expected)
-        report_path = base / "reports" / "qc.json"
+        report = run_qc(output, item.output.width, item.output.height, item.output.fps,
+                        expected, audio_required=True)
+        report["warnings"] = warnings
+        report["narration_source"] = "synthetic_ci_tone" if test_tone_audio else "gemini_or_project_audio"
+        subtitle_path = base / "subtitles" / f"{item.project_id}.srt"
+        report["subtitle_file"] = str(subtitle_path)
+        report["checks"]["subtitle_file"] = subtitle_path.is_file() and subtitle_path.stat().st_size > 0
+        report["passed"] = all(report["checks"].values())
         write_json(report_path, report)
         if not report["passed"]:
-            raise RuntimeError(f"QC failed; see {report_path}")
-        state.set_stage(job_id, "render", "COMPLETED", checksum, str(output))
-        print(f"[green]Render + QC passed:[/green] {output}")
-    except Exception as exc:
-        state.set_stage(job_id, "render", "FAILED", checksum, error=str(exc))
-        raise
+            raise RuntimeError(f"QC failed: {report['checks']}")
+        return uri(report_path)
+
+    tasks = [
+        StageTask("visuals", visual_input, make_visuals),
+        StageTask("audio", audio_input, make_audio, dependencies=("visuals",)),
+        StageTask("timeline", timeline_input, make_timeline, dependencies=("visuals", "audio")),
+        StageTask("render", render_input, render_video, dependencies=("timeline",)),
+        StageTask("qc", qc_input, quality_control, dependencies=("render",)),
+    ]
+    try:
+        runner.run(tasks)
+        print(f"[green]Render + audio QC passed:[/green] {output}")
+        print(f"QC report: {report_path}")
+        for warning in warnings:
+            print(f"[yellow]Warning:[/yellow] {warning}")
     finally:
         state.close()
 

@@ -23,3 +23,4 @@ def test_storyboard_compiler_allocates_exact_frames():
     project = compile_storyboard(script, "test")
     assert project.total_frames == 1350
     assert len(project.scenes) == 3
+    assert all(scene.visual.mode == "ai" for scene in project.scenes)

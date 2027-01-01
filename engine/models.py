@@ -1,4 +1,5 @@
 from __future__ import annotations
+import re
 from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
@@ -25,6 +26,12 @@ class VisualSpec(BaseModel):
 class CameraSpec(BaseModel):
     movement: Literal["static", "slow_push_in", "slow_pull_out", "slow_pan"] = "static"
 
+class AudioCue(BaseModel):
+    media_path: str
+    start_frame: int = Field(default=0, ge=0)
+    duration_frames: int | None = Field(default=None, gt=0)
+    volume: float = Field(default=0.8, ge=0.0, le=1.0)
+
 class Scene(BaseModel):
     scene_id: str
     duration_frames: int = Field(gt=0)
@@ -33,7 +40,7 @@ class Scene(BaseModel):
     camera: CameraSpec = Field(default_factory=CameraSpec)
     on_screen_text: list[str] = Field(default_factory=list)
     transition_out: Literal["cut", "fade"] = "cut"
-    audio_cues: list[dict] = Field(default_factory=list)
+    audio_cues: list[AudioCue] = Field(default_factory=list)
 
 class AudioSpec(BaseModel):
     narration_path: str | None = None
@@ -55,9 +62,13 @@ class Project(BaseModel):
     approval: ApprovalSpec = Field(default_factory=ApprovalSpec)
     @model_validator(mode="after")
     def validate_project(self):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", self.project_id) or self.project_id in {".", ".."}:
+            raise ValueError("project_id must be a safe filesystem identifier")
         if not self.scenes:
             raise ValueError("Project must contain at least one scene")
         ids = [scene.scene_id for scene in self.scenes]
+        if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", value) or value in {".", ".."} for value in ids):
+            raise ValueError("scene_id values must be safe identifiers")
         if len(ids) != len(set(ids)):
             raise ValueError("Scene IDs must be unique")
         if self.approval.script != "approved":

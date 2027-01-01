@@ -6,11 +6,6 @@ on:
         description: Project JSON path in repository
         required: true
         default: examples/sample-project.json
-      synthesize_narration:
-        description: Generate Indonesian narration with Gemini TTS (may consume API quota)
-        required: true
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -19,7 +14,13 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+      S3_REGION: ${{ vars.S3_REGION || 'auto' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,42 +33,37 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-      - name: Install engine
+      - name: Install engine and renderer
         run: |
-          python -m pip install .
+          python -m pip install ".[cloud]"
           npm install
           npx remotion browser ensure
-      - name: Generate Gemini narration
-        if: inputs.synthesize_narration
+      - name: Render with Gemini narration and run audio/video QC
         env:
-          PROJECT_FILE: \${{ inputs.project_file }}
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          GEMINI_TTS_MODEL: \${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
-          GEMINI_TTS_STYLE: \${{ vars.GEMINI_TTS_STYLE }}
-        run: |
-          video-engine synthesize "$PROJECT_FILE" --output public/audio/narration.wav
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          project = Path(os.environ["PROJECT_FILE"])
-          data = json.loads(project.read_text(encoding="utf-8"))
-          data.setdefault("audio", {})["narration_path"] = "audio/narration.wav"
-          project.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-          PY
-      - name: Render and QC
-        env:
-          PROJECT_FILE: \${{ inputs.project_file }}
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
-          GEMINI_TTS_MODEL: \${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          AI_HORDE_API_KEY: \${{ secrets.AI_HORDE_API_KEY }}
-          KLING_API_KEY: \${{ secrets.KLING_API_KEY }}
-          RUNWAYML_API_SECRET: \${{ secrets.RUNWAYML_API_SECRET }}
-          HEYGEN_API_KEY: \${{ secrets.HEYGEN_API_KEY }}
-          ENABLE_PAID_GENERATION: "false"
-          PAID_GENERATION_MAX_USD: "0"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
+          GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_TTS_STYLE: ${{ vars.GEMINI_TTS_STYLE }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AI_HORDE_API_KEY: ${{ secrets.AI_HORDE_API_KEY }}
+          KLING_API_KEY: ${{ secrets.KLING_API_KEY }}
+          RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
+          HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
+          PROJECT_FILE: ${{ inputs.project_file }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_REGION: ${{ vars.S3_REGION || 'auto' }}
         run: video-engine render "$PROJECT_FILE" --storage storage
+      - name: Persist outputs to configured S3-compatible storage
+        if: ${{ env.S3_BUCKET != '' && env.S3_ACCESS_KEY_ID != '' && env.S3_SECRET_ACCESS_KEY != '' }}
+        run: |
+          while IFS= read -r file; do
+            key="${file#storage/}"
+            video-engine storage upload "$file" "$key"
+          done < <(find storage/projects -type f \( -path '*/renders/*.mp4' -o -path '*/reports/qc.json' -o -path '*/subtitles/*.srt' \))
       - name: Upload render and QC
         if: always()
         uses: actions/upload-artifact@v4
@@ -76,5 +72,6 @@ jobs:
           path: |
             storage/projects/**/renders/**
             storage/projects/**/reports/**
+            storage/projects/**/subtitles/**
           if-no-files-found: warn
           retention-days: 7
