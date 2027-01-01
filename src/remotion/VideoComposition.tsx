@@ -1,5 +1,6 @@
 import React from "react";
 import { FireStoryArtwork } from "./ApiYangMenjadiDinginArtwork";
+import { WallStoryArtwork } from "./YangTersembunyiDiBalikDindingArtwork";
 import { CinematicFinish, cinematicCameraTransform } from "./CinematicCamera";
 import {
   AbsoluteFill,
@@ -307,7 +308,7 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
       <AbsoluteFill style={{overflow:"hidden",transform:cameraTransform,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
-          : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
+          : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "yang-tersembunyi-di-balik-dinding" ? <WallStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
