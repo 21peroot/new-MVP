@@ -145,7 +145,16 @@ class AIHordeImageProvider:
 class FreeFirstImageRouter:
     """Cloudflare -> AI Horde. Paid image providers are deliberately not auto-invoked."""
     def __init__(self):
-        self.providers = [CloudflareImageProvider(), AIHordeImageProvider()]
+        available = {
+            "cloudflare": CloudflareImageProvider,
+            "horde": AIHordeImageProvider,
+        }
+        order = [item.strip().lower() for item in
+                 os.getenv("IMAGE_PROVIDER_ORDER", "cloudflare,horde").split(",") if item.strip()]
+        unknown = [item for item in order if item not in available]
+        if unknown or not order:
+            raise ValueError(f"Invalid IMAGE_PROVIDER_ORDER: {', '.join(unknown) or '(empty)'}")
+        self.providers = [available[item]() for item in order]
 
     def generate(self, prompt: str, output_path: Path) -> Path:
         errors = []
