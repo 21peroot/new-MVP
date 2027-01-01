@@ -2,8 +2,6 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
-  Img,
-  OffthreadVideo,
   interpolate,
   Sequence,
   staticFile,
@@ -51,229 +49,240 @@ export const calculateMetadata = ({ props }: { props: Props }) => ({
   durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.duration_frames, 0)),
 });
 
-// Atmospheric treatment is selected from each scene's declared intent, never its list index.
-const Atmosphere: React.FC<{ frame: number; calm: boolean; stormy: boolean }> = ({ frame, calm, stormy }) => {
-  const phase = frame % 197;
-  const lightning = stormy && phase < 4
-    ? interpolate(phase, [0, 1, 3], [0.34, 0.16, 0], { extrapolateRight: "clamp" })
-    : 0;
-  const drift = frame * (stormy ? 0.9 : 0.28);
+const Sky: React.FC<{ frame: number; dawn?: boolean }> = ({ frame, dawn }) => (
+  <>
+    <rect width="1080" height="1920" fill={dawn ? "url(#dawnSky)" : "url(#stormSky)"} />
+    <g opacity={dawn ? 0.26 : 0.48} transform={`translate(${Math.sin(frame / 70) * 22} 0)`}>
+      <path d="M-80 360 C90 220 170 310 300 230 S560 160 700 270 S930 210 1160 310 L1160 700 L-80 700Z" fill="#182a3b" />
+      <path d="M-90 500 C120 350 230 455 370 350 S650 300 800 400 S1000 340 1170 430 L1170 760 L-90 760Z" fill="#0c1c2b" opacity=".85"/>
+    </g>
+    {dawn ? <><circle cx="780" cy="470" r="170" fill="#f7c982" opacity=".12"/><circle cx="780" cy="470" r="92" fill="#f5d5a0" opacity=".72"/></> : null}
+    {!dawn ? <path d="M-30 560 L190 430 L260 500 L390 340 L520 490 L690 300 L780 420 L920 335 L1110 510 L1110 760 L-30 760Z" fill="#101f2d" opacity=".72"/> : null}
+  </>
+);
+
+const Lightning: React.FC<{ frame: number; active?: boolean }> = ({ frame, active = true }) => {
+  const beat = frame % 173;
+  const opacity = active && beat < 5 ? interpolate(beat, [0, 1, 4], [0.72, 0.32, 0], { extrapolateRight: "clamp" }) : 0;
+  return <g opacity={opacity}>
+    <path d="M755 220 L690 430 L760 412 L700 640 L850 375 L770 393 L825 220Z" fill="#d7efff" />
+    <path d="M755 220 L690 430 L760 412 L700 640 L850 375 L770 393 L825 220Z" fill="none" stroke="#fff" strokeWidth="18" opacity=".3"/>
+  </g>;
+};
+
+const Rain: React.FC<{ frame: number; count?: number }> = ({ frame, count = 46 }) => (
+  <g opacity=".38" stroke="#b9d9e8" strokeWidth="3" strokeLinecap="round">
+    {Array.from({ length: count }, (_, i) => {
+      const x = (i * 137 + 23) % 1120;
+      const y = ((i * 211 + frame * (9 + i % 4)) % 2050) - 80;
+      return <line key={i} x1={x} y1={y} x2={x - 20} y2={y + 66} opacity={0.25 + (i % 5) * .08}/>;
+    })}
+  </g>
+);
+
+const Water: React.FC<{ frame: number; calm?: boolean }> = ({ frame, calm }) => (
+  <g>
+    <path d="M-30 990 Q130 920 270 990 T570 990 T870 990 T1140 990 L1140 1980 L-30 1980Z" fill={calm ? "#31566a" : "#102f43"}/>
+    {[0,1,2,3,4].map((i) => <path key={i}
+      d={`M-100 ${1120+i*145} Q70 ${1050+i*145} 230 ${1120+i*145} T560 ${1120+i*145} T900 ${1120+i*145} T1200 ${1120+i*145}`}
+      fill="none" stroke={calm ? "#9bb9b9" : "#6b9bac"} strokeWidth={i===0?10:5} opacity={.13+i*.035}
+      transform={`translate(${Math.sin(frame/35+i)*42} ${Math.cos(frame/48+i)*12})`}/>)}
+    <path d="M-20 1040 Q140 900 280 1040 T560 1040 T840 1040 T1120 1040" fill="none" stroke="#b4d4dc" strokeWidth="13" opacity=".14"/>
+  </g>
+);
+
+const Ark: React.FC<{ frame: number; x?: number; y?: number; scale?: number }> = ({ frame, x=540, y=1010, scale=1 }) => (
+  <g transform={`translate(${x} ${y + Math.sin(frame/34)*8}) scale(${scale})`}>
+    <path d="M-330 15 Q-280 150 -180 175 L220 175 Q305 145 350 15 L260 55 L-250 55Z" fill="#38251d" stroke="#9c7651" strokeWidth="12"/>
+    <path d="M-270 60 L-220 -65 L200 -65 L270 60Z" fill="#64452f" stroke="#b18a5c" strokeWidth="12"/>
+    <path d="M-190 -65 L-145 -150 L145 -150 L190 -65Z" fill="#493326" stroke="#9b7651" strokeWidth="10"/>
+    <path d="M-120 -150 L-95 -220 L95 -220 L120 -150Z" fill="#30251f" stroke="#8b694a" strokeWidth="9"/>
+    {[-230,-160,-90,-20,50,120,190].map((v) => <path key={v} d={`M${v} -52 l-22 95`} stroke="#c49a68" strokeWidth="5" opacity=".5"/>)}
+    <path d="M-320 18 Q0 95 330 18" fill="none" stroke="#d2ae7a" strokeWidth="7" opacity=".7"/>
+    <path d="M0 -225 L0 -380" stroke="#8c7053" strokeWidth="10"/>
+    <path d="M0 -360 L145 -275 L0 -275Z" fill="#927452" opacity=".55"/>
+  </g>
+);
+
+const Mountain: React.FC<{ frame: number; dawn?: boolean }> = ({ frame, dawn }) => (
+  <g>
+    <path d="M-50 1320 L180 900 L310 1050 L520 650 L680 930 L850 700 L1130 1170 L1130 1950 L-50 1950Z" fill={dawn ? "#344b4b" : "#172a37"}/>
+    <path d="M360 960 L520 650 L680 930 L595 885 L530 785 L475 900Z" fill="#a9b7b2" opacity={dawn ? ".7" : ".16"}/>
+    <path d="M690 960 L850 700 L1130 1170 L930 1040 L850 820 L780 940Z" fill="#8a9c9a" opacity={dawn ? ".45" : ".12"}/>
+    <path d="M-50 1420 Q180 1290 350 1400 T700 1390 T1130 1370 L1130 1950 L-50 1950Z" fill="#0a1923" opacity=".6"
+      transform={`translate(0 ${Math.sin(frame/65)*10})`}/>
+  </g>
+);
+
+const BackFigure: React.FC<{ x: number; y: number; scale?: number }> = ({ x,y,scale=1 }) => (
+  <g transform={`translate(${x} ${y}) scale(${scale})`}>
+    <ellipse cx="0" cy="8" rx="42" ry="18" fill="#02080d" opacity=".45"/>
+    <path d="M-22 -70 Q-34 -32 -42 10 L-54 118 Q0 145 54 118 L42 10 Q34 -32 22 -70Z" fill="#171a1a" stroke="#927e62" strokeWidth="5"/>
+    <path d="M-24 -78 Q-30 -124 0 -132 Q30 -124 24 -78 L35 -42 Q0 -20 -35 -42Z" fill="#242321" stroke="#a18b6c" strokeWidth="5"/>
+    <path d="M-28 -55 Q0 -28 28 -55" fill="none" stroke="#b19a77" strokeWidth="4" opacity=".55"/>
+  </g>
+);
+
+const SceneArtwork: React.FC<{ sceneId: string; frame: number }> = ({ sceneId, frame }) => {
+  const flood = sceneId.includes("banjir");
+  const arkScene = sceneId.includes("bahtera");
+  const call = sceneId.includes("panggilan");
+  const choice = sceneId.includes("pilihan");
+  const wave = sceneId.includes("gelombang");
+  const dawn = sceneId.includes("judi");
   return (
-    <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
-      {[0, 1, 2].map((layer) => (
-        <div key={layer} style={{ position: "absolute", left: "-18%", width: "136%", height: calm ? 280 : 340,
-          bottom: (8 + layer * 12) + "%", opacity: calm ? 0.13 : 0.11 - layer * 0.015,
-          background: "radial-gradient(ellipse at center,rgba(184,218,226,.34),rgba(86,147,166,.12) 38%,transparent 72%)",
-          transform: "translate3d(" + (Math.sin(frame / (38 + layer * 17) + layer) * 42) + "px," + (Math.sin(frame / 49 + layer) * 18) + "px,0) scaleX(1.1)",
-          filter: "blur(18px)" }} />
-      ))}
-      {stormy ? Array.from({ length: 36 }, (_, i) => (
-        <div key={i} style={{ position: "absolute", left: (((i * 37 + 11) % 100) + "%"),
-          top: (((i * 61 + Math.floor(drift * (1 + (i % 3) * 0.2))) % 125 - 12) + "%"),
-          width: i % 5 === 0 ? 3 : 2, height: 28 + (i % 4) * 12,
-          background: "linear-gradient(180deg,rgba(210,235,255,0),rgba(190,220,245,.72))",
-          opacity: 0.24 + (i % 4) * 0.07, transform: "rotate(13deg)" }} />
-      )) : null}
-      <AbsoluteFill style={{ opacity: lightning, background: "linear-gradient(115deg,rgba(205,229,255,.7),rgba(160,202,255,.08) 55%,transparent)" }} />
-      <AbsoluteFill style={{ opacity: calm ? 0.2 : 0.08, background: "radial-gradient(ellipse at 50% 110%,rgba(79,174,202,.5),transparent 55%)" }} />
-    </AbsoluteFill>
+    <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" style={{ width:"100%", height:"100%", display:"block" }}>
+      <defs>
+        <linearGradient id="stormSky" x2="0" y2="1"><stop stopColor="#071421"/><stop offset=".55" stopColor="#263a49"/><stop offset="1" stopColor="#0c202d"/></linearGradient>
+        <linearGradient id="dawnSky" x2="0" y2="1"><stop stopColor="#233b4a"/><stop offset=".48" stopColor="#a47c66"/><stop offset="1" stopColor="#d1a77a"/></linearGradient>
+        <linearGradient id="sea" x2="0" y2="1"><stop stopColor="#376277"/><stop offset=".4" stopColor="#102f43"/><stop offset="1" stopColor="#06131f"/></linearGradient>
+        <linearGradient id="waveFace" x2=".2" y2="1"><stop stopColor="#a9c8d0"/><stop offset=".16" stopColor="#3d7184"/><stop offset=".7" stopColor="#12394f"/><stop offset="1" stopColor="#061725"/></linearGradient>
+        <radialGradient id="mist"><stop stopColor="#b9d0d0" stopOpacity=".42"/><stop offset="1" stopColor="#9bbbc7" stopOpacity="0"/></radialGradient>
+      </defs>
+      <Sky frame={frame} dawn={dawn}/>
+      {flood ? <>
+        <path d="M-50 850 L140 720 L280 820 L440 680 L600 820 L780 650 L940 790 L1140 700 L1140 1200 L-50 1200Z" fill="#182c39"/>
+        <Water frame={frame}/>
+        <path d="M-20 1250 Q160 1080 310 1240 T630 1230 T950 1220" fill="none" stroke="#c0d5d8" strokeWidth="25" opacity=".22"/>
+        <path d="M-40 1490 Q160 1360 300 1480 T620 1470 T960 1450" fill="none" stroke="#9fc2cd" strokeWidth="14" opacity=".2"/>
+        <g fill="#0b1d26"><path d="M160 1040 l-15 -180 22 -85 18 265Z"/><path d="M140 900 l-75 -65 80 28 35 -70 0 100Z"/><path d="M900 1120 l12 -220 20 -70 18 300Z"/></g>
+      </> : null}
+      {arkScene ? <>
+        <Water frame={frame}/>
+        <path d="M-30 1200 Q130 840 260 1110 T560 1090 T880 1020 T1140 1080 L1140 1460 L-30 1460Z" fill="#31596a" opacity=".85"/>
+        <path d="M-30 1200 Q130 840 260 1110" fill="none" stroke="#c2d9df" strokeWidth="24" opacity=".48"/>
+        <Ark frame={frame} x={560} y={1070} scale={1.18}/>
+        <ellipse cx="570" cy="1370" rx="470" ry="95" fill="url(#mist)"/>
+      </> : null}
+      {call ? <>
+        <Water frame={frame}/>
+        <Mountain frame={frame}/>
+        <Ark frame={frame} x={190} y={1180} scale={.7}/>
+        <path d="M350 1350 Q500 1130 680 1260 T1120 1120" fill="none" stroke="#7ea7b7" strokeWidth="12" opacity=".38"/>
+        <BackFigure x={280} y={1015} scale={1.15}/>
+        <BackFigure x={875} y={1210} scale={.62}/>
+        <path d="M300 945 Q500 850 730 990" fill="none" stroke="#c5d5d5" strokeWidth="3" strokeDasharray="12 20" opacity=".35"/>
+      </> : null}
+      {choice ? <>
+        <Water frame={frame}/>
+        <Mountain frame={frame}/>
+        <path d="M-30 1530 Q220 1330 390 1460 T760 1390 T1140 1410" fill="none" stroke="#6c929e" strokeWidth="16" opacity=".3"/>
+        <BackFigure x={580} y={1110} scale={.94}/>
+        <path d="M520 1200 L450 1370 L560 1320 L635 1490" fill="none" stroke="#b7a28a" strokeWidth="18" opacity=".2"/>
+      </> : null}
+      {wave ? <>
+        <Water frame={frame}/>
+        <Mountain frame={frame}/>
+        <Ark frame={frame} x={150} y={1240} scale={.52}/>
+        <path d="M-90 1330 C60 1130 90 950 260 870 C390 800 440 990 560 1010 C720 1040 730 850 890 900 C1030 945 1060 1120 1170 1210 L1170 1900 L-90 1900Z" fill="url(#waveFace)" stroke="#b7d4d9" strokeWidth="12"/>
+        <path d="M-70 1320 C100 1110 90 970 270 875 C390 820 430 1000 560 1010" fill="none" stroke="#d6e5e3" strokeWidth="22" opacity=".78"/>
+        <path d="M120 1320 Q230 1190 340 1260 T570 1280" fill="none" stroke="#d8e7e7" strokeWidth="8" opacity=".4"/>
+        <ellipse cx="500" cy="1250" rx="560" ry="190" fill="url(#mist)"/>
+      </> : null}
+      {dawn ? <>
+        <Mountain frame={frame} dawn/>
+        <Water frame={frame} calm/>
+        <Ark frame={frame} x={550} y={1290} scale={.9}/>
+        <path d="M790 560 L550 1280 L900 1280 L1020 560Z" fill="#f3d1a0" opacity=".09"/>
+        <path d="M720 580 L480 1320" stroke="#f4d9ae" strokeWidth="7" opacity=".2"/>
+        <ellipse cx="540" cy="1380" rx="500" ry="100" fill="url(#mist)"/>
+      </> : null}
+      {!dawn ? <Lightning frame={frame} active={!choice || frame%90<45}/> : null}
+      {!dawn ? <Rain frame={frame} count={flood?64:arkScene?52:call?38:choice?42:28}/> : null}
+      <rect width="1080" height="1920" fill="url(#mist)" opacity={dawn?.22:.14}/>
+      <rect width="1080" height="1920" fill="none" stroke="#d8e3e1" strokeOpacity=".12" strokeWidth="18"/>
+    </svg>
   );
 };
 
-const hashString = (value: string): number => {
-  let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-};
-const seededValue = (seed: number, index: number): number => {
-  let value = (seed + Math.imul(index + 1, 0x9e3779b1)) >>> 0;
-  value ^= value >>> 16;
-  value = Math.imul(value, 0x7feb352d);
-  value ^= value >>> 15;
-  return (value >>> 0) / 4294967295;
-};
-
-const ProceduralVisual: React.FC<{ scene: Scene; frame: number }> = ({ scene, frame }) => {
-  const seed = hashString(scene.scene_id + scene.visual.brief);
-  const hue = seed % 360;
-  const accentHue = (hue + 54 + (seed % 35)) % 360;
-  const motif = seed % 4;
-  const focalX = 24 + seededValue(seed, 1) * 52;
-  const focalY = 14 + seededValue(seed, 2) * 44;
-  const size = 260 + seededValue(seed, 3) * 240;
-  const drift = frame * (0.18 + seededValue(seed, 4) * 0.12);
-  const accent = `hsl(${accentHue} 78% 62%)`;
-  const primary = `hsl(${hue} 62% 43%)`;
-  return (
-    <AbsoluteFill style={{ overflow: "hidden", background:
-      `radial-gradient(ellipse at ${focalX}% ${focalY}%,hsla(${hue},75%,48%,.46),transparent 48%), radial-gradient(ellipse at 18% 82%,hsla(${accentHue},72%,46%,.2),transparent 46%), linear-gradient(145deg,hsl(${hue} 38% 8%) 0%,hsl(${hue} 42% 16%) 54%,#030914 100%)` }}>
-      {motif === 0 ? Array.from({ length: 3 }, (_, i) => (
-        <div key={i} style={{ position: "absolute", width: size + i * 150, height: size + i * 150,
-          borderRadius: "50%", border: `1px solid hsla(${accentHue},82%,75%,${0.24 - i * 0.035})`,
-          left: `${focalX - 12 - i * 5}%`, top: `${focalY - 10 - i * 4}%`,
-          transform: `rotate(${frame * (i % 2 ? -.12 : .12)}deg) scale(${1 + Math.sin(frame / 70 + i) * .025})` }} />
-      )) : null}
-      {motif === 1 ? Array.from({ length: 3 }, (_, i) => (
-        <div key={i} style={{ position: "absolute", width: "145%", height: 90 + i * 46,
-          left: "-24%", top: `${12 + i * 19}%`, borderRadius: "50%",
-          borderTop: `2px solid hsla(${accentHue},85%,72%,.34)`,
-          borderBottom: `1px solid hsla(${hue},70%,70%,.18)`,
-          transform: `translate3d(${Math.sin(frame / 55 + i) * 34}px,${Math.cos(frame / 64 + i) * 16}px,0) rotate(${-18 + i * 8}deg)`,
-          filter: "blur(1px)" }} />
-      )) : null}
-      {motif === 2 ? Array.from({ length: 6 }, (_, i) => (
-        <div key={i} style={{ position: "absolute", left: "-10%", top: `${12 + i * 10}%`,
-          width: "120%", height: 2, opacity: .12 + (i % 3) * .07,
-          background: `linear-gradient(90deg,transparent,${accent},${primary},transparent)`,
-          transform: `translate3d(${Math.sin(frame / 42 + i) * 30}px,0,0) rotate(${Math.sin(i) * 3}deg)`,
-          boxShadow: `0 0 24px hsla(${accentHue},90%,65%,.4)` }} />
-      )) : null}
-      {motif === 3 ? <AbsoluteFill style={{ opacity: .18,
-        backgroundImage: `linear-gradient(hsla(${accentHue},80%,75%,.42) 1px,transparent 1px),linear-gradient(90deg,hsla(${accentHue},80%,75%,.42) 1px,transparent 1px)`,
-        backgroundSize: "94px 94px", transform: `perspective(800px) rotateX(56deg) translateY(${Math.sin(frame / 50) * 18}px) scale(1.35)`,
-        transformOrigin: "center 70%" }} /> : null}
-      <div style={{ position: "absolute", left: `${focalX}%`, top: `${focalY}%`,
-        width: size, height: size, borderRadius: motif === 3 ? "28%" : motif === 2 ? "42% 58% 63% 37%" : "50%",
-        background: `radial-gradient(circle at 32% 28%,hsla(${accentHue},88%,82%,.92),${primary} 28%,hsla(${hue},65%,18%,.96) 72%)`,
-        boxShadow: `0 0 110px hsla(${accentHue},85%,62%,.32),inset -24px -30px 60px rgba(0,0,0,.42)`,
-        transform: `translate3d(-50%,-50%,0) rotate(${frame * (motif % 2 ? .04 : -.035)}deg) scale(${1 + Math.sin(frame / 44) * .025})` }} />
-      {Array.from({ length: 10 }, (_, i) => {
-        const x = seededValue(seed, 10 + i) * 100;
-        const y = seededValue(seed, 40 + i) * 100;
-        const radius = 2 + seededValue(seed, 70 + i) * 7;
-        return <div key={i} style={{ position: "absolute", left: `${x}%`, top: `${y}%`,
-          width: radius, height: radius, borderRadius: "50%", background: accent, opacity: .18 + seededValue(seed, 90 + i) * .42,
-          boxShadow: `0 0 18px ${accent}`, transform: `translate3d(0,${Math.sin(frame / 36 + i) * (8 + i % 9)}px,0)` }} />;
-      })}
-      <div style={{ position: "absolute", inset: 0, background:
-        "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
-    </AbsoluteFill>
-  );
-};
+const Atmosphere: React.FC<{ frame: number; calm: boolean; stormy: boolean }> = ({ frame, calm, stormy }) => (
+  <AbsoluteFill style={{ pointerEvents:"none", overflow:"hidden" }}>
+    {Array.from({length:3},(_,i)=><div key={i} style={{position:"absolute",left:"-20%",top:`${55+i*12}%`,width:"140%",height:180,
+      background:"radial-gradient(ellipse,rgba(177,211,218,.17),transparent 68%)",filter:"blur(24px)",
+      transform:`translateX(${Math.sin(frame/(43+i*12))*5}%)`,opacity:calm?.45:.3}}/>)}
+    {stormy ? <div style={{position:"absolute",inset:0,background:"#d7edff",opacity:frame%173<4?interpolate(frame%173,[0,1,3],[.2,.08,0],{extrapolateRight:"clamp"}):0}}/> : null}
+  </AbsoluteFill>
+);
 
 const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: number }> = ({ layers, frame, duration }) => (
-  <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
-    {layers.map((layer, index) => {
-      const phase = frame / 34 + index * 1.7;
-      const drift = layer.movement === "drift" ? Math.sin(phase) * (1.6 + index * 0.45) : 0;
-      const rise = layer.movement === "rise" ? Math.sin(frame / 82 + index * 1.3) * 1.8 : 0;
-      const sway = layer.movement === "sway" ? Math.sin(phase) * (2.6 + index * 0.55) : 0;
-      const cloudDrift = layer.movement === "cloud_drift" ? Math.sin(frame / 58 + index) * 1.25 : 0;
-      const lightningPulse = layer.movement === "lightning"
-        ? (frame % 91 < 3 ? interpolate(frame % 91, [0, 1, 2], [0.96, 0.42, 0.08], { extrapolateRight: "clamp" }) : 0)
-        : 1;
-      const progress = frame / Math.max(1, duration - 1);
-      const scale = layer.movement === "slow_push_in" ? 1 + 0.1 * progress : 1;
-      return (
-        <Img key={`${layer.media_path}-${index}`} src={staticFile(layer.media_path)}
-          style={{ position: "absolute", left: `${layer.x ?? 0}%`, top: `${layer.y ?? 0}%`,
-            width: `${layer.width ?? 100}%`, height: `${layer.height ?? 100}%`,
-            objectFit: "contain", opacity: (layer.opacity ?? 1) * lightningPulse, zIndex: layer.z_index ?? index + 1,
-            mixBlendMode: layer.blend_mode ?? "screen",
-            transform: `translate3d(${drift + sway + cloudDrift}%, ${rise}%, 0) scale(${scale})`,
-            transformOrigin: "center center" }} />
-      );
+  <AbsoluteFill style={{ overflow:"hidden", pointerEvents:"none" }}>
+    {layers.map((layer,index)=>{
+      const progress=frame/Math.max(1,duration-1);
+      const drift=layer.movement==="drift"||layer.movement==="cloud_drift"?Math.sin(frame/(38+index*9)+index)*1.8:0;
+      const rise=layer.movement==="rise"?Math.sin(frame/75+index)*1.8:0;
+      const pulse=layer.movement==="lightning"?(frame%91<3?interpolate(frame%91,[0,1,2],[.9,.4,.05],{extrapolateRight:"clamp"}):0):1;
+      return <img key={layer.media_path+index} src={staticFile(layer.media_path)} style={{position:"absolute",left:`${layer.x??0}%`,top:`${layer.y??0}%`,
+        width:`${layer.width??100}%`,height:`${layer.height??100}%`,objectFit:"contain",opacity:(layer.opacity??1)*pulse,zIndex:layer.z_index??index+1,
+        mixBlendMode:layer.blend_mode??"screen",transform:`translate3d(${drift}%,${rise}%,0) scale(${layer.movement==="slow_push_in"?1+.08*progress:1})`}}/>;
     })}
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene, index, title }) => {
-  const frame = useCurrentFrame();
-  const durationInFrames = scene.duration_frames;
-  const progress = frame / Math.max(1, durationInFrames - 1);
-  const movement = scene.camera?.movement ?? "static";
-  const zoom = movement === "slow_push_in"
-    ? interpolate(progress, [0, 1], [1.015, 1.16])
-    : movement === "slow_pull_out"
-      ? interpolate(progress, [0, 1], [1.16, 1.015])
-      : movement === "slow_pan" ? 1.12 : interpolate(progress, [0, 1], [1.01, 1.055]);
-  const pan = movement === "slow_pan" ? interpolate(progress, [0, 1], [-3.5, 3.5]) : 0;
-  const fade = scene.transition_out === "fade"
-    ? interpolate(frame, [Math.max(0, durationInFrames - 20), durationInFrames], [0, 1], {
-        extrapolateLeft: "clamp", extrapolateRight: "clamp",
-      }) : 0;
-  const media = scene.visual.media_path;
-  const words = (scene.narration ?? "").trim().split(/\s+/).filter(Boolean);
-  const chunks: string[] = [];
-  for (let i = 0; i < words.length; i += 7) chunks.push(words.slice(i, i + 7).join(" "));
-  const captionIndex = Math.min(chunks.length - 1, Math.floor(progress * chunks.length));
-  const caption = chunks.length ? chunks[Math.max(0, captionIndex)] : "";
-  const cameraTransform = `translate3d(${pan}%, 0, 0) scale(${zoom})`;
-  const pulse = 0.55 + Math.sin(frame / 18) * 0.08;
-  const intent = `${scene.visual.brief} ${scene.visual.mood ?? ""} ${scene.visual.weather ?? ""}`.toLowerCase();
-  const calm = /\b(calm|peaceful|serene|quiet|dawn|sunrise|tenang|damai|fajar|teduh)\b/.test(intent);
-  const stormy = /\b(storm|rain|thunder|lightning|flood|tempest|badai|hujan|kilat|banjir|gelombang)\b/.test(intent);
-  const hasProjectTitle = (scene.on_screen_text ?? []).some((line) => line.trim().toLowerCase() === title.trim().toLowerCase());
-
+const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene,index,title }) => {
+  const frame=useCurrentFrame();
+  const duration=scene.duration_frames;
+  const progress=frame/Math.max(1,duration-1);
+  const movement=scene.camera?.movement??"static";
+  const zoom=movement==="slow_push_in"?interpolate(progress,[0,1],[1.025,1.15]):movement==="slow_pull_out"?interpolate(progress,[0,1],[1.15,1.025]):movement==="slow_pan"?1.12:1.045;
+  const pan=movement==="slow_pan"?interpolate(progress,[0,1],[-2.5,2.5]):0;
+  const fade=scene.transition_out==="fade"?interpolate(frame,[Math.max(0,duration-22),duration],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):0;
+  const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
+  const chunks:string[]=[];
+  for(let i=0;i<words.length;i+=7) chunks.push(words.slice(i,i+7).join(" "));
+  const captionIndex=chunks.length?Math.min(chunks.length-1,Math.floor(progress*chunks.length)):-1;
+  const caption=captionIndex>=0?chunks[captionIndex]:"";
+  const localProgress=chunks.length?progress*chunks.length-captionIndex:0;
+  const intent=`${scene.visual.brief} ${scene.visual.mood??""} ${scene.visual.weather??""}`.toLowerCase();
+  const calm=/calm|peaceful|serene|quiet|dawn|sunrise|tenang|damai|fajar|teduh/.test(intent);
+  const stormy=/storm|rain|thunder|lightning|flood|tempest|badai|hujan|kilat|banjir|gelombang/.test(intent);
+  const media=scene.visual.media_path;
+  const isVideo=!!media&&/\.(mp4|mov|webm|m4v)$/i.test(media);
+  const hasTitle=(scene.on_screen_text??[]).some(line=>line.trim().toLowerCase()===title.trim().toLowerCase());
   return (
-    <AbsoluteFill style={{ background: "#06101e", overflow: "hidden" }}>
-      <AbsoluteFill style={{ overflow: "hidden", transform: cameraTransform, transformOrigin: "center center" }}>
-      {media ? (
-        /\.(mp4|mov|webm|m4v)$/i.test(media)
-          ? <OffthreadVideo src={staticFile(media)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          : <Img src={staticFile(media)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      ) : (
-        <ProceduralVisual scene={scene} frame={frame} />
-      )}
-      {scene.visual.layers?.length ? <VisualLayers layers={scene.visual.layers} frame={frame} duration={durationInFrames} /> : null}
-      <Atmosphere frame={frame} calm={calm} stormy={stormy} />
+    <AbsoluteFill style={{background:"#071522",overflow:"hidden"}}>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
+      <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan}%,0,0) scale(${zoom})`,transformOrigin:"center center"}}>
+        {media ? (isVideo?<video src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
+          : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
+        {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
+        <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
-
-      <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
-        "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
-        <div style={{ color: "#43d5e5", fontFamily: "Arial", fontSize: 25, letterSpacing: 7,
-          fontWeight: 700, marginBottom: 22 }}>CINEMATIC STORY  /  {String(index + 1).padStart(2, "0")}</div>
-        {index === 0 && !hasProjectTitle ? <div style={{ color: "rgba(255,255,255,.72)", fontSize: 28, marginBottom: 18,
-          fontFamily: "Arial", letterSpacing: 2 }}>{title.toUpperCase()}</div> : null}
-        {(scene.on_screen_text ?? []).map((line, i) => (
-          <div key={i} style={{ color: i === 0 ? "#ffffff" : "#e5c77e", fontSize: i === 0 ? 64 : 38,
-            fontWeight: 800, lineHeight: 1.08, marginBottom: 14, fontFamily: "Arial",
-            textShadow: "0 4px 24px #000" }}>{line}</div>
-        ))}
-        {caption ? <div style={{ color: "#ffffff", fontSize: 31, lineHeight: 1.3, fontWeight: 650,
-          marginTop: 26, maxWidth: 900, fontFamily: "Arial", textShadow: "0 3px 16px #000" }}>{caption}</div> : null}
-        <div style={{ height: 4, width: "100%", marginTop: 30, background: "rgba(255,255,255,.22)" }}>
-          <div style={{ height: 4, width: `${Math.max(0, Math.min(100, progress * 100))}%`, background: "#25c7d9" }} />
-        </div>
-        <div style={{ color: "rgba(255,255,255,.58)", fontSize: 20, marginTop: 18,
-          letterSpacing: 4, fontFamily: "Arial" }}>VISUAL STORY  •  NARASI  •  MOTION GRAPHICS</div>
+      <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 104px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
+        <div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24}}>KISAH QURANI  /  {String(index+1).padStart(2,"0")}</div>
+        {index===0&&!hasTitle?<div style={{fontFamily:"Georgia,serif",fontSize:27,letterSpacing:3,color:"#d7c39b",marginBottom:18}}>{title.toUpperCase()}</div>:null}
+        {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?62:38,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:14,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
+        {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
+          textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:interpolate(localProgress,[0,.12,.9,1],[0,1,1,0.94],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}),transform:`translateY(${interpolate(localProgress,[0,.16],[18,0],{extrapolateRight:"clamp"})}px)`}}>
+          {caption}
+          <div style={{width:Math.min(210,caption.length*4.1),height:3,background:"linear-gradient(90deg,#e6c58d,transparent)",marginTop:7,transform:"rotate(-1.4deg)",transformOrigin:"left"}}/>
+        </div>:null}
+        <div style={{height:3,width:"100%",marginTop:30,background:"rgba(255,255,255,.2)"}}><div style={{height:3,width:`${progress*100}%`,background:"#c6a878"}}/></div>
+        <div style={{fontFamily:"Arial,sans-serif",fontSize:16,letterSpacing:4,color:"rgba(255,255,255,.5)",marginTop:17}}>SURAH HUD  •  40—44</div>
       </AbsoluteFill>
-      {fade > 0 ? <AbsoluteFill style={{ backgroundColor: "#030914", opacity: fade }} /> : null}
+      {fade>0?<AbsoluteFill style={{background:"#030914",opacity:fade}}/>:null}
     </AbsoluteFill>
   );
 };
 
-export const VideoComposition: React.FC<Props> = ({ scenes, audio, title }) => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  let offset = 0;
-  const sequences = scenes.map((scene, index) => {
-    const from = offset;
-    offset += scene.duration_frames;
-    return (
-      <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-        <SceneVisual scene={scene} index={index} title={title} />
-        {(scene.audio_cues ?? []).map((cue, cueIndex) => (
-          <Sequence key={`${scene.scene_id}-sfx-${cueIndex}`} from={cue.start_frame}
-            durationInFrames={cue.duration_frames ?? Math.max(1, scene.duration_frames - cue.start_frame)}>
-            <Audio src={staticFile(cue.media_path)} volume={cue.volume} />
-          </Sequence>
-        ))}
-      </Sequence>
-    );
+export const VideoComposition: React.FC<Props> = ({scenes,audio,title}) => {
+  const frame=useCurrentFrame();
+  const {durationInFrames}=useVideoConfig();
+  let offset=0;
+  const sequences=scenes.map((scene,index)=>{
+    const from=offset; offset+=scene.duration_frames;
+    return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
+      <SceneVisual scene={scene} index={index} title={title}/>
+      {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
+        durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
+        <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
+      </Sequence>)}
+    </Sequence>;
   });
-  const narrationVolume = (f: number) => interpolate(f, [0, 12, durationInFrames - 12, durationInFrames], [0, 1, 1, 0.98], {
-    extrapolateLeft: "clamp", extrapolateRight: "clamp",
-  });
-  return (
-    <AbsoluteFill style={{ backgroundColor: "#030914" }}>
-      {sequences}
-      {audio?.narration_path ? <Audio src={staticFile(audio.narration_path)} volume={narrationVolume} /> : null}
-      {audio?.music_path ? <Audio src={staticFile(audio.music_path)} volume={0.12} /> : null}
-      <AbsoluteFill style={{ pointerEvents: "none", border: "2px solid rgba(37,199,217,.13)" }} />
-    </AbsoluteFill>
-  );
+  const narrationVolume=(f:number)=>interpolate(f,[0,12,durationInFrames-12,durationInFrames],[0,1,1,.98],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
+  return <AbsoluteFill style={{background:"#030914"}}>
+    {sequences}
+    {audio?.narration_path?<Audio src={staticFile(audio.narration_path)} volume={narrationVolume}/>:null}
+    {audio?.music_path?<Audio src={staticFile(audio.music_path)} volume={.12}/>:null}
+    <AbsoluteFill style={{pointerEvents:"none",border:"2px solid rgba(198,168,120,.16)"}}/>
+  </AbsoluteFill>;
 };
