@@ -196,10 +196,14 @@ const SceneArtwork: React.FC<{ sceneId: string; frame: number }> = ({ sceneId, f
         <Water frame={frame}/>
         <Mountain frame={frame}/>
         <Ark frame={frame} x={150} y={1240} scale={.52}/>
-        <path d="M-90 1330 C60 1130 90 950 260 870 C390 800 440 990 560 1010 C720 1040 730 850 890 900 C1030 945 1060 1120 1170 1210 L1170 1900 L-90 1900Z" fill="url(#waveFace)" stroke="#b7d4d9" strokeWidth="12"/>
-        <path d="M-70 1320 C100 1110 90 970 270 875 C390 820 430 1000 560 1010" fill="none" stroke="#d6e5e3" strokeWidth="22" opacity=".78"/>
-        <path d="M120 1320 Q230 1190 340 1260 T570 1280" fill="none" stroke="#d8e7e7" strokeWidth="8" opacity=".4"/>
-        <ellipse cx="500" cy="1250" rx="560" ry="190" fill="url(#mist)"/>
+        <g transform={`translate(${Math.sin(frame/19)*22} ${Math.sin(frame/27)*16})`}>
+          <path d="M-90 1330 C60 1130 90 950 260 870 C390 800 440 990 560 1010 C720 1040 730 850 890 900 C1030 945 1060 1120 1170 1210 L1170 1900 L-90 1900Z" fill="url(#waveFace)" stroke="#b7d4d9" strokeWidth="12"/>
+          <path d="M-70 1320 C100 1110 90 970 270 875 C390 820 430 1000 560 1010" fill="none" stroke="#d6e5e3" strokeWidth="22" opacity=".78"/>
+          <path d="M120 1320 Q230 1190 340 1260 T570 1280" fill="none" stroke="#d8e7e7" strokeWidth="8" opacity=".4"/>
+          <ellipse cx="500" cy="1250" rx="560" ry="190" fill="url(#mist)"/>
+        </g>
+        {[0,1,2,3,4,5,6,7].map(i=><path key={i} d={`M${-100+i*175} ${1320+(i%3)*24} q70 -42 140 0`} fill="none" stroke="#e1f0ed" strokeWidth={5+(i%2)*3} opacity=".45"
+          transform={`translate(${Math.sin(frame/11+i)*38} ${Math.cos(frame/15+i)*16})`}/>)}
       </> : null}
       {dawn ? <>
         <Mountain frame={frame} dawn/>
