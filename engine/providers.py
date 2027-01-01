@@ -84,9 +84,9 @@ class CloudflareImageProvider:
             raise RuntimeError("Cloudflare response is not a recognized image file")
         # Cloudflare FLUX returns JPEG bytes; keep the on-disk extension aligned
         # with the actual media type so Remotion serves the correct MIME type.
-        if image_bytes.startswith(b"\\x89PNG"):
+        if image_bytes.startswith(b"\x89PNG"):
             suffix = ".png"
-        elif image_bytes.startswith(b"\\xff\\xd8\\xff"):
+        elif image_bytes.startswith(b"\xff\xd8\xff"):
             suffix = ".jpg"
         else:
             suffix = ".webp"
