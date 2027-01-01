@@ -467,7 +467,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         existing_audio = _public_file(item.audio.narration_path)
         if existing_audio.is_file():
             audio_input = checksum(audio_input, sha256_file(existing_audio))
-    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v2")
+    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v3-audio-duration")
     renderer_sources = sorted((ROOT / "src" / "remotion").glob("**/*"))
     renderer_signatures = {
         path.relative_to(ROOT).as_posix(): sha256_file(path)
@@ -477,7 +477,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         timeline_input,
         sha256_file(ROOT / "package.json"),
         json.dumps(renderer_signatures, sort_keys=True),
-        "renderer-v3",
+        "renderer-v4-audio-duration",
     )
     # File metadata makes QC rerun when a cached MP4 is externally replaced or
     # modified, even if its render inputs have not changed.
@@ -528,31 +528,9 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             check=True, capture_output=True, text=True,
         )
         audio_seconds = float(audio_probe.stdout.strip())
-        expected_seconds = item.timeline_frames / item.output.fps
-        tempo = audio_seconds / expected_seconds
-        if tempo < 0.80 or tempo > 1.12:
-            raise RuntimeError(
-                f"Narration length {audio_seconds:.1f}s cannot fit the {expected_seconds:.1f}s timeline "
-                "without unnatural speed changes. Expand or shorten the approved script."
-            )
-        if abs(tempo - 1.0) > 0.015:
-            fitted_path = _public_file(f"audio/{item.project_id}-narration-fitted.wav")
-            fitted_path.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([
-                "ffmpeg", "-y", "-i", str(audio_path), "-af", f"atempo={tempo:.5f}",
-                "-t", f"{expected_seconds:.3f}", "-c:a", "pcm_s16le", str(fitted_path),
-            ], check=True, capture_output=True)
-            audio_path = fitted_path
+        # Preserve the approved narration at its natural speed. The timeline
+        # is resized from the measured audio duration in make_timeline().
         narration_path_holder["path"] = audio_path
-        if item.audio.music_path:
-            music_path = _public_file(item.audio.music_path)
-            if not music_path.is_file():
-                raise FileNotFoundError(f"Music audio file not found: {music_path}")
-        else:
-            from .ambient_score import write_ambient_score
-            music_path = _public_file(f"audio/{item.project_id}-ambient-score.wav")
-            write_ambient_score(music_path, item.timeline_frames / item.output.fps)
-            item.audio.music_path = music_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         return uri(audio_path)
 
     def make_timeline() -> str:
@@ -578,6 +556,20 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             item.audio.narration_path = audio_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         except ValueError as exc:
             raise RuntimeError("Narration audio must be inside the Remotion public/ directory") from exc
+
+        duration_probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            check=True, capture_output=True, text=True,
+        )
+        audio_seconds = float(duration_probe.stdout.strip())
+        item.fit_timeline_to_audio(audio_seconds)
+        if not item.audio.music_path:
+            from .ambient_score import write_ambient_score
+            music_path = _public_file(f"audio/{item.project_id}-ambient-score.wav")
+            write_ambient_score(music_path, item.timeline_frames / item.output.fps)
+            item.audio.music_path = music_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
         if item.audio.music_path:
             music_path = _public_file(item.audio.music_path)
             if not music_path.is_file():
