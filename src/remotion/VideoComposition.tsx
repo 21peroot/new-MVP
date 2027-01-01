@@ -181,7 +181,8 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
             "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
         </AbsoluteFill>
       )}
-      <StoryMotionGraphics frame={frame} index={index} />\n      <Atmosphere frame={frame} calm={calm} />
+      <StoryMotionGraphics frame={frame} index={index} />
+      <Atmosphere frame={frame} calm={calm} />
       <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
         <div style={{ color: "#43d5e5", fontFamily: "Arial", fontSize: 25, letterSpacing: 7,
