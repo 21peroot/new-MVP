@@ -33,39 +33,31 @@ def test_prophet_scene_planner_keeps_face_constraints_in_all_generated_layers():
     assert "only from behind" in subject.prompt.lower()
 
 
-def test_six_scene_visual_preparation_builds_complete_layer_stacks(tmp_path, monkeypatch):
+def test_six_scene_visual_preparation_uses_tsx_without_image_provider_calls(tmp_path, monkeypatch):
     project_path = Path(__file__).parents[1] / "examples" / "panggilan-di-tengah-badai.json"
     project = cli.load_project(project_path)
     monkeypatch.setattr(cli, "ROOT", tmp_path)
-    monkeypatch.setenv("MAX_LAYERED_AI_ASSETS", "42")
     (tmp_path / "public").mkdir()
-    generated = []
 
-    class FakeRouter:
-        def generate(self, prompt, output_path):
-            generated.append(prompt)
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            output_path.write_bytes(b"fake-image-data" * 200)
-            return output_path
+    class ForbiddenRouter:
+        def __init__(self):
+            raise AssertionError("TSX-authored project must not initialize an image provider")
 
-    monkeypatch.setattr("engine.providers.FreeFirstImageRouter", FakeRouter)
+    monkeypatch.setattr("engine.providers.FreeFirstImageRouter", ForbiddenRouter)
     warnings = cli._prepare_visuals(project, project.project_id, tmp_path / "storage")
 
     assert warnings == []
-    assert len(generated) == 36
     for scene in project.scenes:
-        assert scene.visual.media_path
-        assert len(scene.visual.layers) == 5
-        assert all(isinstance(layer, VisualLayerSpec) for layer in scene.visual.layers)
-        assert all(layer.role != "environment" for layer in scene.visual.layers)
-        assert (tmp_path / "public" / scene.visual.media_path).is_file()
-
+        assert scene.visual.mode == "procedural"
+        assert scene.visual.media_path is None
+        assert scene.visual.layers == []
 
 
 def test_background_cutouts_apply_only_to_subject_and_support_layers(tmp_path, monkeypatch):
     project_path = Path(__file__).parents[1] / "examples" / "panggilan-di-tengah-badai.json"
     project = cli.load_project(project_path)
     project.scenes = [project.scenes[1]]
+    project.scenes[0].visual.mode = "ai"
     monkeypatch.setattr(cli, "ROOT", tmp_path)
     monkeypatch.setenv("MAX_LAYERED_AI_ASSETS", "10")
     monkeypatch.setenv("CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL", "true")
