@@ -12,7 +12,7 @@
   "scenes": [
     {
       "scene_id": "scene-01-banjir",
-      "duration_frames": 180,
+      "duration_frames": 204,
       "narration": "Air bah datang. Hujan tercurah, dan air memancar dari bumi.",
       "visual": {
         "mode": "procedural",
@@ -45,7 +45,7 @@
     },
     {
       "scene_id": "scene-02-bahtera",
-      "duration_frames": 240,
+      "duration_frames": 264,
       "narration": "Nabi Nuh menaikkan keluarga dan orang-orang beriman ke bahtera. Dengan nama Allah, bahtera pun berlayar.",
       "visual": {
         "mode": "procedural",
@@ -78,7 +78,7 @@
     },
     {
       "scene_id": "scene-03-panggilan",
-      "duration_frames": 270,
+      "duration_frames": 294,
       "narration": "Gelombang menjulang seperti gunung. Dari bahtera, Nabi Nuh memanggil putranya dan mengajaknya naik.",
       "visual": {
         "mode": "procedural",
@@ -112,7 +112,7 @@
     },
     {
       "scene_id": "scene-04-pilihan",
-      "duration_frames": 240,
+      "duration_frames": 264,
       "narration": "Namun putranya menolak. Ia memilih gunung, mengira tempat tinggi itu dapat melindunginya.",
       "visual": {
         "mode": "procedural",
@@ -146,7 +146,7 @@
     },
     {
       "scene_id": "scene-05-gelombang",
-      "duration_frames": 240,
+      "duration_frames": 264,
       "narration": "Gelombang memisahkan mereka. Putranya tenggelam. Tiada pelindung dari ketetapan Allah, kecuali siapa yang dirahmati-Nya.",
       "visual": {
         "mode": "procedural",
