@@ -266,6 +266,21 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   );
 };
 
+const BrandWatermark: React.FC = () => (
+  <div style={{
+    position:"absolute",top:42,right:42,zIndex:1000,display:"flex",alignItems:"center",gap:9,
+    padding:"7px 12px 7px 8px",borderRadius:24,
+    background:"rgba(4,13,24,.48)",border:"1px solid rgba(255,255,255,.18)",
+    boxShadow:"0 2px 12px rgba(0,0,0,.22)",opacity:.82,pointerEvents:"none",
+  }}>
+    <svg width="25" height="25" viewBox="0 0 32 32" aria-label="Facebook" role="img" style={{display:"block",flexShrink:0}}>
+      <circle cx="16" cy="16" r="16" fill="#1877F2"/>
+      <path d="M18.2 27V17.3h3.25l.49-3.78H18.2v-2.41c0-1.1.31-1.85 1.88-1.85h2.01V5.88c-.35-.05-1.55-.15-2.95-.15-2.92 0-4.92 1.78-4.92 5.05v2.74h-3.3v3.78h3.3V27Z" fill="#fff"/>
+    </svg>
+    <span style={{fontFamily:"Arial,sans-serif",fontSize:18,fontWeight:700,letterSpacing:.15,color:"#fff",textShadow:"0 1px 4px rgba(0,0,0,.6)"}}>Bedah Ilmu</span>
+  </div>
+);
+
 export const VideoComposition: React.FC<Props> = ({scenes,audio,title}) => {
   const frame=useCurrentFrame();
   const {durationInFrames}=useVideoConfig();
@@ -283,6 +298,7 @@ export const VideoComposition: React.FC<Props> = ({scenes,audio,title}) => {
   const narrationVolume=(f:number)=>interpolate(f,[0,12,durationInFrames-12,durationInFrames],[0,1,1,.98],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
   return <AbsoluteFill style={{background:"#030914"}}>
     {sequences}
+    <BrandWatermark/>
     {audio?.narration_path?<Audio src={staticFile(audio.narration_path)} volume={narrationVolume}/>:null}
     {audio?.music_path?<Audio src={staticFile(audio.music_path)} volume={.12}/>:null}
     <AbsoluteFill style={{pointerEvents:"none",border:"2px solid rgba(198,168,120,.16)"}}/>
