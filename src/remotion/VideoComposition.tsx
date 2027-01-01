@@ -55,15 +55,15 @@ const Atmosphere: React.FC<{ frame: number; calm: boolean }> = ({ frame, calm })
         <div key={layer} style={{ position: "absolute", left: "-18%", width: "136%", height: calm ? 280 : 340,
           bottom: (8 + layer * 12) + "%", opacity: calm ? 0.13 : 0.19 - layer * 0.025,
           background: "radial-gradient(ellipse at center,rgba(184,218,226,.34),rgba(86,147,166,.12) 38%,transparent 72%)",
-          transform: "translate3d(" + (Math.sin(frame / (38 + layer * 17) + layer) * 34) + "px," + (Math.sin(frame / 49 + layer) * 13) + "px,0) scaleX(1.1)",
+          transform: "translate3d(" + (Math.sin(frame / (38 + layer * 17) + layer) * 42) + "px," + (Math.sin(frame / 49 + layer) * 18) + "px,0) scaleX(1.1)",
           filter: "blur(18px)" }} />
       ))}
-      {!calm ? Array.from({ length: 28 }, (_, i) => (
+      {!calm ? Array.from({ length: 36 }, (_, i) => (
         <div key={i} style={{ position: "absolute", left: (((i * 37 + 11) % 100) + "%"),
           top: (((i * 61 + Math.floor(drift * (1 + (i % 3) * 0.2))) % 125 - 12) + "%"),
           width: i % 5 === 0 ? 3 : 2, height: 28 + (i % 4) * 12,
-          background: "linear-gradient(180deg,rgba(210,235,255,0),rgba(190,220,245,.62))",
-          opacity: 0.2 + (i % 4) * 0.07, transform: "rotate(13deg)" }} />
+          background: "linear-gradient(180deg,rgba(210,235,255,0),rgba(190,220,245,.72))",
+          opacity: 0.24 + (i % 4) * 0.07, transform: "rotate(13deg)" }} />
       )) : null}
       <AbsoluteFill style={{ opacity: lightning, background: "linear-gradient(115deg,rgba(205,229,255,.7),rgba(160,202,255,.08) 55%,transparent)" }} />
       <AbsoluteFill style={{ opacity: calm ? 0.2 : 0.08, background: "radial-gradient(ellipse at 50% 110%,rgba(79,174,202,.5),transparent 55%)" }} />
@@ -71,14 +71,15 @@ const Atmosphere: React.FC<{ frame: number; calm: boolean }> = ({ frame, calm })
   );
 };
 // Scene-specific image layers keep the visual language cinematic while Remotion handles motion.
-const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number }> = ({ layers, frame }) => (
+const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: number }> = ({ layers, frame, duration }) => (
   <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
     {layers.map((layer, index) => {
       const phase = frame / 34 + index * 1.7;
-      const drift = layer.movement === "drift" ? Math.sin(phase) * 1.8 : 0;
-      const rise = layer.movement === "rise" ? -((frame % 180) / 180) * 2.5 : 0;
-      const sway = layer.movement === "sway" ? Math.sin(phase) * 2.2 : 0;
-      const scale = layer.movement === "slow_push_in" ? 1 + Math.min(0.08, frame / 1800) : 1;
+      const drift = layer.movement === "drift" ? Math.sin(phase) * (1.6 + index * 0.45) : 0;
+      const rise = layer.movement === "rise" ? Math.sin(frame / 82 + index * 1.3) * 1.8 : 0;
+      const sway = layer.movement === "sway" ? Math.sin(phase) * (2.6 + index * 0.55) : 0;
+      const progress = frame / Math.max(1, duration - 1);
+      const scale = layer.movement === "slow_push_in" ? 1 + 0.1 * progress : 1;
       return (
         <Img key={`${layer.media_path}-${index}`} src={staticFile(layer.media_path)}
           style={{ position: "absolute", left: `${layer.x ?? 0}%`, top: `${layer.y ?? 0}%`,
@@ -96,13 +97,13 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const frame = useCurrentFrame();
   const durationInFrames = scene.duration_frames;
   const progress = frame / Math.max(1, durationInFrames - 1);
-  const zoom = scene.camera?.movement === "slow_push_in"
-    ? interpolate(frame, [0, durationInFrames], [1, 1.13], { extrapolateRight: "clamp" })
-    : scene.camera?.movement === "slow_pull_out"
-      ? interpolate(frame, [0, durationInFrames], [1.13, 1], { extrapolateRight: "clamp" })
-      : 1.04;
-  const pan = scene.camera?.movement === "slow_pan"
-    ? interpolate(frame, [0, durationInFrames], [-48, 48], { extrapolateRight: "clamp" }) : 0;
+  const movement = scene.camera?.movement ?? "static";
+  const zoom = movement === "slow_push_in"
+    ? interpolate(progress, [0, 1], [1.015, 1.16])
+    : movement === "slow_pull_out"
+      ? interpolate(progress, [0, 1], [1.16, 1.015])
+      : movement === "slow_pan" ? 1.12 : 1.025;
+  const pan = movement === "slow_pan" ? interpolate(progress, [0, 1], [-3.5, 3.5]) : 0;
   const fade = scene.transition_out === "fade"
     ? interpolate(frame, [Math.max(0, durationInFrames - 20), durationInFrames], [0, 1], {
         extrapolateLeft: "clamp", extrapolateRight: "clamp",
@@ -113,20 +114,22 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   for (let i = 0; i < words.length; i += 7) chunks.push(words.slice(i, i + 7).join(" "));
   const captionIndex = Math.min(chunks.length - 1, Math.floor(progress * chunks.length));
   const caption = chunks.length ? chunks[Math.max(0, captionIndex)] : "";
-  const transform = `translateX(${pan}px) scale(${zoom})`;
+  const cameraTransform = `translate3d(${pan}%, 0, 0) scale(${zoom})`;
   const pulse = 0.55 + Math.sin(frame / 18) * 0.08;
   const calm = index === 5;
 
   return (
     <AbsoluteFill style={{ background: "#06101e", overflow: "hidden" }}>
+      {/* Camera motion wraps the complete visual stack, including AI layers and atmosphere. */}
+      <AbsoluteFill style={{ overflow: "hidden", transform: cameraTransform, transformOrigin: "center center" }}>
       {media ? (
         /\.(mp4|mov|webm|m4v)$/i.test(media)
-          ? <OffthreadVideo src={staticFile(media)} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform }} />
-          : <Img src={staticFile(media)} style={{ width: "100%", height: "100%", objectFit: "cover", transform }} />
+          ? <OffthreadVideo src={staticFile(media)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          : <Img src={staticFile(media)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
         <AbsoluteFill style={{ overflow: "hidden", background:
           "radial-gradient(ellipse at 72% 24%, rgba(18,102,168,.55), transparent 42%), radial-gradient(ellipse at 18% 78%, rgba(37,199,217,.22), transparent 40%), linear-gradient(145deg,#06101e 0%,#0b2440 52%,#030914 100%)" }}>
-          <div style={{ position: "absolute", inset: -120, transform, opacity: pulse }}>
+          <div style={{ position: "absolute", inset: -120, opacity: pulse }}>
             {[0, 1, 2, 3].map((ring) => (
               <div key={ring} style={{
                 position: "absolute", width: 480 + ring * 190, height: 480 + ring * 190,
@@ -143,8 +146,10 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
             "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
         </AbsoluteFill>
       )}
-      {scene.visual.layers?.length ? <VisualLayers layers={scene.visual.layers} frame={frame} /> : null}
+      {scene.visual.layers?.length ? <VisualLayers layers={scene.visual.layers} frame={frame} duration={durationInFrames} /> : null}
       <Atmosphere frame={frame} calm={calm} />
+      </AbsoluteFill>
+
       <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
         <div style={{ color: "#43d5e5", fontFamily: "Arial", fontSize: 25, letterSpacing: 7,
