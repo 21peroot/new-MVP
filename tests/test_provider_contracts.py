@@ -128,7 +128,7 @@ def test_heygen_avatar_request_matches_v3_contract(tmp_path, monkeypatch):
 def test_cloudflare_keeps_jpeg_extension_for_jpeg_response(tmp_path, monkeypatch):
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
-    jpeg = b"\\xff\\xd8\\xff" + b"fake-jpeg-data"
+    jpeg = b"\xff\xd8\xff" + b"fake-jpeg-data"
     with patch("engine.providers._request", return_value=({"success": True, "result": {
         "image": base64.b64encode(jpeg).decode()
     }}, "application/json")):
