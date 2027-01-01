@@ -32,6 +32,32 @@ export const calculateMetadata = ({ props }: { props: Props }) => ({
   durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.duration_frames, 0)),
 });
 
+// Deterministic atmospheric overlays add motion without extra assets or provider calls.
+const Atmosphere: React.FC<{ frame: number; calm: boolean }> = ({ frame, calm }) => {
+  const phase = frame % 197;
+  const lightning = !calm && phase < 4 ? interpolate(phase, [0, 1, 3], [0.34, 0.16, 0], { extrapolateRight: "clamp" }) : 0;
+  const drift = frame * (calm ? 0.22 : 0.9);
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
+      {[0, 1, 2].map((layer) => (
+        <div key={layer} style={{ position: "absolute", left: "-18%", width: "136%", height: calm ? 280 : 340,
+          bottom: (8 + layer * 12) + "%", opacity: calm ? 0.13 : 0.19 - layer * 0.025,
+          background: "radial-gradient(ellipse at center,rgba(184,218,226,.34),rgba(86,147,166,.12) 38%,transparent 72%)",
+          transform: "translate3d(" + (Math.sin(frame / (38 + layer * 17) + layer) * 34) + "px," + (Math.sin(frame / 49 + layer) * 13) + "px,0) scaleX(1.1)",
+          filter: "blur(18px)" }} />
+      ))}
+      {!calm ? Array.from({ length: 28 }, (_, i) => (
+        <div key={i} style={{ position: "absolute", left: (((i * 37 + 11) % 100) + "%"),
+          top: (((i * 61 + Math.floor(drift * (1 + (i % 3) * 0.2))) % 125 - 12) + "%"),
+          width: i % 5 === 0 ? 3 : 2, height: 28 + (i % 4) * 12,
+          background: "linear-gradient(180deg,rgba(210,235,255,0),rgba(190,220,245,.62))",
+          opacity: 0.2 + (i % 4) * 0.07, transform: "rotate(13deg)" }} />
+      )) : null}
+      <AbsoluteFill style={{ opacity: lightning, background: "linear-gradient(115deg,rgba(205,229,255,.7),rgba(160,202,255,.08) 55%,transparent)" }} />
+      <AbsoluteFill style={{ opacity: calm ? 0.2 : 0.08, background: "radial-gradient(ellipse at 50% 110%,rgba(79,174,202,.5),transparent 55%)" }} />
+    </AbsoluteFill>
+  );
+};
 const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene, index, title }) => {
   const frame = useCurrentFrame();
   const durationInFrames = scene.duration_frames;
@@ -55,6 +81,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const caption = chunks.length ? chunks[Math.max(0, captionIndex)] : "";
   const transform = `translateX(${pan}px) scale(${zoom})`;
   const pulse = 0.55 + Math.sin(frame / 18) * 0.08;
+  const calm = index === 5;
 
   return (
     <AbsoluteFill style={{ background: "#06101e", overflow: "hidden" }}>
@@ -82,6 +109,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
             "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
         </AbsoluteFill>
       )}
+      <Atmosphere frame={frame} calm={calm} />
       <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
         <div style={{ color: "#43d5e5", fontFamily: "Arial", fontSize: 25, letterSpacing: 7,
