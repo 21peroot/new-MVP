@@ -37,3 +37,28 @@ def test_audio_cue_contract_validates_volume_and_timing_fields():
     data["scenes"][0]["audio_cues"][0]["volume"] = 1.5
     with pytest.raises(ValidationError):
         Project.model_validate(data)
+
+def test_visual_layers_accept_independent_motion_and_layout():
+    data = sample()
+    data["scenes"][0]["visual"]["layers"] = [
+        {"media_path": "ai/ark-cutout.png", "role": "subject", "x": 8, "y": 24,
+         "width": 84, "height": 58, "opacity": 0.95, "z_index": 3, "movement": "drift"},
+        {"media_path": "ai/fog-overlay.png", "role": "atmosphere", "width": 120,
+         "height": 100, "opacity": 0.4, "z_index": 5, "movement": "rise"},
+    ]
+    project = Project.model_validate(data)
+    assert project.scenes[0].visual.layers[0].movement == "drift"
+    assert project.scenes[0].visual.layers[1].z_index == 5
+
+
+def test_visual_layer_rejects_invalid_opacity_and_dimensions():
+    data = sample()
+    data["scenes"][0]["visual"]["layers"] = [
+        {"media_path": "ai/overlay.png", "opacity": 1.5}
+    ]
+    with pytest.raises(ValidationError):
+        Project.model_validate(data)
+    data["scenes"][0]["visual"]["layers"][0]["opacity"] = 0.5
+    data["scenes"][0]["visual"]["layers"][0]["width"] = 0
+    with pytest.raises(ValidationError):
+        Project.model_validate(data)
