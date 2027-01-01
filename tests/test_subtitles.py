@@ -42,3 +42,23 @@ def test_srt_chunks_match_renderer_seven_word_caption_groups(tmp_path: Path):
     assert "00:00:00,000 --> 00:00:01,333" in text
     assert "00:00:01,333 --> 00:00:02,667" in text
     assert "00:00:02,667 --> 00:00:04,000" in text
+
+
+
+def test_subtitle_timeline_accounts_for_fade_overlaps(tmp_path):
+    data = {
+        "project_id": "subtitle-overlap",
+        "title": "Subtitle overlap",
+        "approval": {"script": "approved"},
+        "scenes": [
+            {"scene_id": "s1", "duration_frames": 120, "narration": "Adegan pertama.",
+             "transition_out": "fade", "visual": {"mode": "procedural", "brief": "first"}},
+            {"scene_id": "s2", "duration_frames": 120, "narration": "Adegan kedua.",
+             "transition_out": "cut", "visual": {"mode": "procedural", "brief": "second"}},
+        ],
+    }
+    from engine.models import Project
+    project = Project.model_validate(data)
+    output = create_scene_subtitles(project, tmp_path / "story.srt")
+    content = output.read_text(encoding="utf-8")
+    assert "00:00:03,200 --> 00:00:04,000" in content
