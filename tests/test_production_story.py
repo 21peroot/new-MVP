@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from engine import cli
-from engine.models import Project, VisualLayerSpec
+from engine.models import Project
 from engine.visual_assets import plan_scene_layers
 
 
