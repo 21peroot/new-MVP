@@ -201,7 +201,9 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 visual.media_path = relative
             except Exception as exc:
                 visual.mode = "procedural"
-                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural ({type(exc).__name__})")
+                # Provider adapters redact credentials and bound HTTP diagnostics.
+                reason = " ".join(str(exc).split())[:500]
+                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural: {reason}")
     return warnings
 
 
