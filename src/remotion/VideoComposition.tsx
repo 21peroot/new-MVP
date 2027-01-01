@@ -11,11 +11,22 @@ import {
   useVideoConfig,
 } from "remotion";
 
+type VisualLayer = {
+  media_path: string;
+  role?: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  opacity?: number;
+  z_index?: number;
+  movement?: "static" | "drift" | "rise" | "sway" | "slow_push_in";
+};
 type Scene = {
   scene_id: string;
   duration_frames: number;
   narration?: string;
-  visual: { mode: "ai" | "asset" | "procedural"; brief: string; media_path?: string | null };
+  visual: { mode: "ai" | "asset" | "procedural"; brief: string; media_path?: string | null; layers?: VisualLayer[] };
   camera?: { movement?: string };
   on_screen_text?: string[];
   transition_out?: "cut" | "fade";
@@ -58,6 +69,27 @@ const Atmosphere: React.FC<{ frame: number; calm: boolean }> = ({ frame, calm })
     </AbsoluteFill>
   );
 };
+// Scene-specific image layers keep the visual language cinematic while Remotion handles motion.
+const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number }> = ({ layers, frame }) => (
+  <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
+    {layers.map((layer, index) => {
+      const phase = frame / 34 + index * 1.7;
+      const drift = layer.movement === "drift" ? Math.sin(phase) * 1.8 : 0;
+      const rise = layer.movement === "rise" ? -((frame % 180) / 180) * 2.5 : 0;
+      const sway = layer.movement === "sway" ? Math.sin(phase) * 2.2 : 0;
+      const scale = layer.movement === "slow_push_in" ? 1 + Math.min(0.08, frame / 1800) : 1;
+      return (
+        <Img key={`${layer.media_path}-${index}`} src={staticFile(layer.media_path)}
+          style={{ position: "absolute", left: `${layer.x ?? 0}%`, top: `${layer.y ?? 0}%`,
+            width: `${layer.width ?? 100}%`, height: `${layer.height ?? 100}%`,
+            objectFit: "contain", opacity: layer.opacity ?? 1, zIndex: layer.z_index ?? index + 1,
+            transform: `translate3d(${drift + sway}%, ${rise}%, 0) scale(${scale})`,
+            transformOrigin: "center center" }} />
+      );
+    })}
+  </AbsoluteFill>
+);
+
 const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene, index, title }) => {
   const frame = useCurrentFrame();
   const durationInFrames = scene.duration_frames;
@@ -109,6 +141,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
             "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
         </AbsoluteFill>
       )}
+      {scene.visual.layers?.length ? <VisualLayers layers={scene.visual.layers} frame={frame} /> : null}
       <Atmosphere frame={frame} calm={calm} />
       <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
