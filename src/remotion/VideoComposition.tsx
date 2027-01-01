@@ -201,7 +201,7 @@ const Atmosphere: React.FC<{ frame: number; calm: boolean; stormy: boolean }> = 
   <AbsoluteFill style={{ pointerEvents:"none", overflow:"hidden" }}>
     {Array.from({length:3},(_,i)=><div key={i} style={{position:"absolute",left:"-20%",top:`${55+i*12}%`,width:"140%",height:180,
       background:"radial-gradient(ellipse,rgba(177,211,218,.17),transparent 68%)",filter:"blur(24px)",
-      transform:`translateX(${Math.sin(frame/(43+i*12))*5}%)`,opacity:calm?.45:.3}}/>)}
+      transform:`translateX(${Math.sin(frame/(43+i*12))*5}%)`,opacity:calm ? .45 : .3}}/>)}
     {stormy ? <div style={{position:"absolute",inset:0,background:"#d7edff",opacity:frame%173<4?interpolate(frame%173,[0,1,3],[.2,.08,0],{extrapolateRight:"clamp"}):0}}/> : null}
   </AbsoluteFill>
 );
