@@ -43,18 +43,25 @@ class CloudflareImageProvider:
     def generate(self, prompt: str, output_path: Path) -> Path:
         if not self.account_id or not self.token:
             raise RuntimeError("Cloudflare account ID/token is not configured")
-        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{self.model}"
-        result, content_type = _request(url, method="POST", payload={"prompt": prompt},
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run"
+        result, content_type = _request(url, method="POST",
+            payload={"model": self.model, "input": {"prompt": prompt, "aspect_ratio": "9:16"}},
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(result, bytes) and content_type.startswith("image/"):
             image_bytes = result
         elif isinstance(result, dict) and result.get("success", True):
-            encoded = (result.get("result") or {}).get("image")
-            if not encoded:
+            image_value = (result.get("result") or {}).get("image")
+            if not image_value:
                 raise RuntimeError("Cloudflare returned no image data")
-            image_bytes = base64.b64decode(encoded, validate=True)
+            if isinstance(image_value, str) and image_value.startswith(("https://", "http://")):
+                downloaded, downloaded_type = _request(image_value, timeout=120)
+                if not isinstance(downloaded, bytes) or not downloaded_type.startswith("image/"):
+                    raise RuntimeError("Cloudflare image URL did not return image bytes")
+                image_bytes = downloaded
+            else:
+                image_bytes = base64.b64decode(image_value, validate=True)
         else:
             raise RuntimeError("Cloudflare image generation failed")
         if not image_bytes.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
@@ -162,8 +169,12 @@ class KlingVideoProvider(_PaidVideoBase):
             task = tasks[0] if tasks else {}
             status = task.get("status")
             if status == "succeeded":
+                task_result = task.get("task_result") or {}
+                videos = task_result.get("videos") or []
                 outputs = task.get("outputs") or []
-                url = next((x.get("url") for x in outputs if x.get("type") == "video"), None)
+                url = (videos[0].get("url") if videos else None) or next(
+                    (x.get("url") for x in outputs if x.get("type") == "video"), None
+                )
                 if not url:
                     raise RuntimeError("Kling completed without a video URL")
                 video, _ = _request(url, timeout=180)
@@ -173,7 +184,8 @@ class KlingVideoProvider(_PaidVideoBase):
                 output_path.write_bytes(video)
                 return output_path
             if status == "failed":
-                raise RuntimeError("Kling video task failed")
+                message = task.get("message") or "unknown provider error"
+                raise RuntimeError(f"Kling video task failed: {message}")
             time.sleep(10)
         raise TimeoutError("Kling video task timed out")
 
@@ -189,8 +201,10 @@ class RunwayVideoProvider(_PaidVideoBase):
         self._require_opt_in("ENABLE_RUNWAY")
         if not self.token:
             raise RuntimeError("RUNWAYML_API_SECRET is not configured")
+        if duration < 2 or duration > 10:
+            raise ValueError("Runway image-to-video duration must be between 2 and 10 seconds")
         payload = {"model": self.model, "promptImage": image_url, "promptText": prompt,
-                   "ratio": "720:1280", "duration": duration}
+                   "position": "first", "ratio": "720:1280", "duration": duration}
         headers = {"Authorization": f"Bearer {self.token}", "X-Runway-Version": "2024-11-06",
                    "Content-Type": "application/json"}
         created, _ = _request(self.base + "/v1/image_to_video", method="POST",
@@ -259,7 +273,7 @@ class HeyGenAvatarProvider(_PaidVideoBase):
                 output_path.write_bytes(video)
                 return output_path
             if status in ("failed", "error", "cancelled", "canceled"):
-                failure = data.get("failure_message") or data.get("error") or "unknown provider error"
+                failure = data.get("failure_message") or data.get("failure_code") or data.get("error") or "unknown provider error"
                 raise RuntimeError(f"HeyGen avatar generation failed: {failure}")
             time.sleep(10)
         raise TimeoutError("HeyGen avatar task timed out")

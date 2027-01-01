@@ -1,4 +1,4 @@
-"""Gemini 3.8 Flash TTS adapter using the v1beta Interactions API."""
+"""Gemini 3.8 Flash TTS adapter using the documented generateContent API."""
 from __future__ import annotations
 
 import base64
@@ -32,20 +32,20 @@ class GeminiTTSProvider:
             raise ValueError("TTS input text must not be empty")
 
         payload = {
-            "model": self.model,
-            "input": [{
-                "type": "user_input",
-                "content": [{
-                    "type": "text",
+            "contents": [{
+                "role": "user",
+                "parts": [{
                     "text": transcript,
-                    "annotations": [{"type": "speech_metadata", "style": self.style}],
+                    "speech_metadata": {"style": self.style},
                 }],
             }],
-            "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": voice or "Kore"}]},
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"voice": voice or "Kore"}},
+            },
         }
         request = Request(
-            f"{self.endpoint}/interactions",
+            f"{self.endpoint}/models/{self.model}:generateContent",
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
             method="POST",
@@ -63,6 +63,7 @@ class GeminiTTSProvider:
             raise RuntimeError("Gemini TTS API returned an unexpected response")
         encoded = (result.get("output_audio") or {}).get("data")
         audio_mime = (result.get("output_audio") or {}).get("mime_type", "audio/wav")
+        # Compatibility with Interactions API response envelopes.
         if not encoded:
             for step in result.get("steps", []):
                 if step.get("type") != "model_output":
@@ -71,7 +72,6 @@ class GeminiTTSProvider:
                     if block.get("type") == "audio" and block.get("data"):
                         encoded = block["data"]
                         audio_mime = block.get("mime_type", block.get("mimeType", "audio/wav"))
-        # Compatibility with older mocked/legacy response fixtures.
         if not encoded:
             candidates = result.get("candidates") or []
             for part in ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []:

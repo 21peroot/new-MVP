@@ -110,16 +110,18 @@ def generate_visual(prompt: str, output: Path = typer.Option(Path("public/ai/sce
 def generate_video(prompt: str, output: Path = typer.Option(Path("public/ai/scene.mp4")),
                    provider: str = typer.Option("kling", help="kling or runway"),
                    image_url: str = typer.Option("", help="Public image URL required by Runway"),
-                   duration: int = typer.Option(5, min=5, max=15)):
+                   duration: int = typer.Option(5, min=2, max=15)):
     """Generate a paid cinematic scene; explicit provider and spend opt-in are required."""
     if provider == "kling":
+        if duration < 5 or duration > 15:
+            raise typer.BadParameter("Kling duration must be between 5 and 15 seconds for this engine")
         from .providers import KlingVideoProvider
         path = KlingVideoProvider().generate(prompt, output, duration)
     elif provider == "runway":
         if not image_url:
             raise typer.BadParameter("--image-url is required for Runway image-to-video")
-        if duration not in (5, 10):
-            raise typer.BadParameter("Runway Gen-4 Turbo duration must be 5 or 10 seconds")
+        if duration < 2 or duration > 10:
+            raise typer.BadParameter("Runway image-to-video duration must be 2 to 10 seconds")
         from .providers import RunwayVideoProvider
         path = RunwayVideoProvider().generate(image_url, prompt, output, duration)
     else:
