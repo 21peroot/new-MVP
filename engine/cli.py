@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 import typer
 from rich import print
-from .models import Project
+from .models import NarrationCue, Project
 from .storage import ensure_project_dirs, write_json, sha256_file
 from .state import StateStore
 from .qc import run_qc
@@ -461,7 +461,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
         (os.getenv("GEMINI_TTS_STYLE") or "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."),
-        item.audio.voice, "audio-fit-v4-ambient-score-v1",
+        item.audio.voice, "audio-chunk-sync-v5-ambient-score-v1",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -547,11 +547,11 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                     start_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
                     total_samples += chunk_samples
                     end_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
-                    scene.narration_cues.append({
-                        "start_frame": start_frame,
-                        "end_frame": max(start_frame + 1, end_frame),
-                        "text": chunk,
-                    })
+                    scene.narration_cues.append(NarrationCue(
+                        start_frame=start_frame,
+                        end_frame=max(start_frame + 1, end_frame),
+                        text=chunk,
+                    ))
                     combined_frames.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
                 overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
