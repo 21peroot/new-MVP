@@ -124,8 +124,8 @@ def synthesize(project: Path = typer.Argument(..., exists=True, readable=True),
     script = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
     if not script:
         raise typer.BadParameter("No narration text found in project scenes")
-    from .providers import EdgeTTSProvider
-    EdgeTTSProvider().synthesize(script, item.audio.voice, output)
+    from .gemini_tts import GeminiTTSProvider
+    GeminiTTSProvider().synthesize(script, item.audio.voice, output)
     print(f"[green]Narration created:[/green] {output}")
     print("Set audio.narration_path to the path relative to public/ before rendering.")
 
