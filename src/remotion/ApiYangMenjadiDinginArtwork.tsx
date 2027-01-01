@@ -123,6 +123,7 @@ export const FireStoryArtwork: React.FC<Props> = ({ sceneId, frame }) => {
       </> : null}
       {miracle ? <>
         <Flames frame={frame} subdued />
+        <IbrahimSilhouette frame={frame} safe/>
         <g opacity=".72">
           {[0,1,2,3,4].map(i => <path key={i} d={`M-80 ${1000+i*120} Q260 ${850+i*120} 540 ${1000+i*120} T1160 ${980+i*120}`} fill="none" stroke="#c9f5ff" strokeWidth={7-i} opacity={.65-i*.08} transform={`translate(${Math.sin(frame/15+i)*28} ${Math.cos(frame/17+i)*12})`} />)}
         </g>
