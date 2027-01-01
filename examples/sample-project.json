@@ -10,6 +10,6 @@
     {"scene_id":"scene-03","duration_frames":450,"narration":"Cahaya biru tersebar ke berbagai arah di langit, sehingga mata kita menerima warna biru dari banyak bagian atmosfer.","visual":{"mode":"procedural","brief":"Atmosfer dan sinar cahaya biru","asset_ids":[]},"camera":{"movement":"slow_push_in"},"on_screen_text":["CAHAYA BIRU TERSEBAR"],"transition_out":"fade","audio_cues":[]},
     {"scene_id":"scene-04","duration_frames":300,"narration":"Itulah sebabnya langit siang biasanya tampak biru. Fenomena sederhana yang memperlihatkan bagaimana cahaya dan atmosfer bekerja bersama.","visual":{"mode":"procedural","brief":"Penutup visual horizon","asset_ids":[]},"camera":{"movement":"slow_pull_out"},"on_screen_text":["SAINS ADA DI SEKITAR KITA"],"transition_out":"fade","audio_cues":[]}
   ],
-  "audio": {"narration_path":null,"music_path":null,"voice":"id-ID-ArdiNeural"},
+  "audio": {"narration_path":null,"music_path":null,"voice":"Kore"},
   "approval": {"script":"approved","final":"pending"}
 }
