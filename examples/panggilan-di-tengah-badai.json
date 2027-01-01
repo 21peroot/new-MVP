@@ -73,7 +73,7 @@
       "on_screen_text": [
         "DENGAN NAMA ALLAH"
       ],
-      "transition_out": "cut",
+      "transition_out": "fade",
       "audio_cues": []
     },
     {
@@ -141,7 +141,7 @@
       "on_screen_text": [
         "GUNUNG YANG DIKIRA MENYELAMATKAN"
       ],
-      "transition_out": "cut",
+      "transition_out": "fade",
       "audio_cues": []
     },
     {
