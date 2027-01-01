@@ -78,7 +78,8 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
       const drift = layer.movement === "drift" ? Math.sin(phase) * (1.6 + index * 0.45) : 0;
       const rise = layer.movement === "rise" ? Math.sin(frame / 82 + index * 1.3) * 1.8 : 0;
       const sway = layer.movement === "sway" ? Math.sin(phase) * (2.6 + index * 0.55) : 0;
-      const progress = frame / Math.max(1, duration - 1);\n      const scale = layer.movement === "slow_push_in" ? 1 + 0.1 * progress : 1;
+      const progress = frame / Math.max(1, duration - 1);
+      const scale = layer.movement === "slow_push_in" ? 1 + 0.1 * progress : 1;
       return (
         <Img key={`${layer.media_path}-${index}`} src={staticFile(layer.media_path)}
           style={{ position: "absolute", left: `${layer.x ?? 0}%`, top: `${layer.y ?? 0}%`,
@@ -96,13 +97,13 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const frame = useCurrentFrame();
   const durationInFrames = scene.duration_frames;
   const progress = frame / Math.max(1, durationInFrames - 1);
-  const zoom = scene.camera?.movement === "slow_push_in"
-    ? interpolate(frame, [0, durationInFrames], [1, 1.13], { extrapolateRight: "clamp" })
-    : scene.camera?.movement === "slow_pull_out"
-      ? interpolate(frame, [0, durationInFrames], [1.13, 1], { extrapolateRight: "clamp" })
-      : 1.04;
-  const pan = scene.camera?.movement === "slow_pan"
-    ? interpolate(frame, [0, durationInFrames], [-48, 48], { extrapolateRight: "clamp" }) : 0;
+  const movement = scene.camera?.movement ?? "static";
+  const zoom = movement === "slow_push_in"
+    ? interpolate(progress, [0, 1], [1.015, 1.16])
+    : movement === "slow_pull_out"
+      ? interpolate(progress, [0, 1], [1.16, 1.015])
+      : movement === "slow_pan" ? 1.12 : 1.025;
+  const pan = movement === "slow_pan" ? interpolate(progress, [0, 1], [-3.5, 3.5]) : 0;
   const fade = scene.transition_out === "fade"
     ? interpolate(frame, [Math.max(0, durationInFrames - 20), durationInFrames], [0, 1], {
         extrapolateLeft: "clamp", extrapolateRight: "clamp",
@@ -119,10 +120,12 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
 
   return (
     <AbsoluteFill style={{ background: "#06101e", overflow: "hidden" }}>
-      {/* Camera motion wraps the complete visual stack, including AI layers and atmosphere. */}\n      <AbsoluteFill style={{ overflow: "hidden", transform: cameraTransform, transformOrigin: "center center" }}>\n      {media ? (
+      {/* Camera motion wraps the complete visual stack, including AI layers and atmosphere. */}
+      <AbsoluteFill style={{ overflow: "hidden", transform: cameraTransform, transformOrigin: "center center" }}>
+      {media ? (
         /\.(mp4|mov|webm|m4v)$/i.test(media)
           ? <OffthreadVideo src={staticFile(media)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          : <Img src={staticFile(media)} style={{ width: "100%", height: "100%", objectFit: "cover", transform }} />
+          : <Img src={staticFile(media)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
         <AbsoluteFill style={{ overflow: "hidden", background:
           "radial-gradient(ellipse at 72% 24%, rgba(18,102,168,.55), transparent 42%), radial-gradient(ellipse at 18% 78%, rgba(37,199,217,.22), transparent 40%), linear-gradient(145deg,#06101e 0%,#0b2440 52%,#030914 100%)" }}>
@@ -145,7 +148,9 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
       )}
       {scene.visual.layers?.length ? <VisualLayers layers={scene.visual.layers} frame={frame} duration={durationInFrames} /> : null}
       <Atmosphere frame={frame} calm={calm} />
-      </AbsoluteFill>\n\n      <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
+      </AbsoluteFill>
+
+      <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
         <div style={{ color: "#43d5e5", fontFamily: "Arial", fontSize: 25, letterSpacing: 7,
           fontWeight: 700, marginBottom: 22 }}>INSIGHT FILM  /  {String(index + 1).padStart(2, "0")}</div>
