@@ -58,6 +58,78 @@ const Atmosphere: React.FC<{ frame: number; calm: boolean }> = ({ frame, calm })
     </AbsoluteFill>
   );
 };
+// Lightweight story-specific motion graphics: large readable symbols, not expensive particle simulations.
+const StoryMotionGraphics: React.FC<{ frame: number; index: number }> = ({ frame, index }) => {
+  const drift = Math.sin(frame / 22) * 12;
+  const line = "2px solid rgba(196,232,244,.48)";
+  const panel: React.CSSProperties = { position: "absolute", right: 54, top: 170, width: 330, height: 430,
+    opacity: 0.78, pointerEvents: "none" };
+  const ring = (size: number, left: number, top: number, delay: number) => (
+    <div key={size} style={{ position: "absolute", width: size, height: size, left, top,
+      border: line, borderRadius: "50%", opacity: 0.75,
+      transform: `scale(${1 + Math.sin(frame / 30 + delay) * 0.035})` }} />
+  );
+  const wave = (top: number, width: number, height: number, phase: number) => (
+    <div key={top} style={{ position: "absolute", left: -20, top: top + drift * Math.sin(frame / 25 + phase),
+      width, height, borderTop: "5px solid rgba(82,208,226,.72)", borderRadius: "50%",
+      transform: `rotate(${-8 + Math.sin(frame / 35 + phase) * 2}deg)` }} />
+  );
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none", overflow: "hidden" }}>
+      <div style={panel}>
+        <div style={{ position: "absolute", right: 0, top: 0, color: "rgba(220,244,255,.72)",
+          fontSize: 20, fontWeight: 800, letterSpacing: 5, fontFamily: "Arial" }}>VISUAL STORY / {String(index + 1).padStart(2, "0")}</div>
+        {index === 0 ? <>
+          {[0,1,2,3].map((n) => wave(110 + n * 62, 390, 110, n))}
+          <div style={{ position: "absolute", right: 92, top: 65, width: 125, height: 8, background: "rgba(225,240,255,.7)",
+            transform: "rotate(-28deg)", boxShadow: "0 0 28px rgba(180,220,255,.7)" }} />
+          <div style={{ position: "absolute", right: 125, top: 44, width: 3, height: 62, background: "rgba(225,240,255,.7)", transform: "rotate(25deg)" }} />
+        </> : null}
+        {index === 1 ? <>
+          <div style={{ position: "absolute", left: 28, top: 160, width: 275, height: 100,
+            border: "5px solid rgba(210,235,245,.8)", borderTop: 0, borderRadius: "0 0 48% 48%",
+            background: "linear-gradient(180deg,transparent,rgba(62,174,206,.14))",
+            transform: `translateY(${drift}px)` }} />
+          {[0,1,2,3,4].map((n) => <div key={n} style={{ position: "absolute", left: 48 + n * 48, top: 174,
+            width: 22, height: 22, border: "3px solid rgba(220,240,250,.72)", borderRadius: "50%" }} />)}
+          {[0,1,2].map((n) => wave(280 + n * 38, 350, 70, n))}
+        </> : null}
+        {index === 2 ? <>
+          {ring(210, 55, 110, 0)}{ring(145, 88, 142, 1)}{ring(78, 121, 176, 2)}
+          <div style={{ position: "absolute", left: 4, top: 365, width: 310, borderTop: line,
+            transform: "rotate(-10deg)" }} />
+          <div style={{ position: "absolute", left: 10, top: 348, color: "rgba(220,244,255,.75)", fontSize: 18,
+            letterSpacing: 3 }}>PANGGILAN</div>
+        </> : null}
+        {index === 3 ? <>
+          <div style={{ position: "absolute", left: 25, top: 115, width: 0, height: 0,
+            borderLeft: "145px solid transparent", borderRight: "145px solid transparent",
+            borderBottom: "270px solid rgba(150,199,220,.24)" }} />
+          <div style={{ position: "absolute", left: 170, top: 112, height: 275, borderLeft: "3px solid rgba(220,240,250,.65)",
+            transform: "rotate(28deg)" }} />
+          <div style={{ position: "absolute", left: 78, top: 310, width: 175, height: 4, background: "rgba(220,240,250,.65)",
+            transform: "rotate(-25deg)" }} />
+        </> : null}
+        {index === 4 ? <>
+          {[0,1,2,3,4].map((n) => wave(95 + n * 58, 390, 130, n + 1))}
+          <div style={{ position: "absolute", left: 150, top: 70, width: 3, height: 340,
+            background: "linear-gradient(180deg,transparent,rgba(210,235,250,.65),transparent)",
+            transform: "rotate(38deg)" }} />
+        </> : null}
+        {index === 5 ? <>
+          <div style={{ position: "absolute", left: 18, top: 260, width: 280, height: 120,
+            border: "4px solid rgba(220,240,250,.75)", borderTop: 0, borderRadius: "0 0 48% 48%" }} />
+          <div style={{ position: "absolute", left: 55, top: 200, width: 210, height: 3, background: "rgba(220,240,250,.6)" }} />
+          {[0,1,2].map((n) => <div key={n} style={{ position: "absolute", left: 125 + n * 30, top: 65,
+            width: 3, height: 100, background: "rgba(246,221,156,.7)", transform: `rotate(${-25 + n * 25}deg)` }} />)}
+          <div style={{ position: "absolute", left: 112, top: 18, width: 90, height: 90, borderRadius: "50%",
+            background: "rgba(246,221,156,.22)", border: "2px solid rgba(246,221,156,.7)" }} />
+        </> : null}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene, index, title }) => {
   const frame = useCurrentFrame();
   const durationInFrames = scene.duration_frames;
@@ -109,6 +181,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
             "linear-gradient(115deg,transparent 0%,rgba(255,255,255,.035) 48%,transparent 51%)" }} />
         </AbsoluteFill>
       )}
+      <StoryMotionGraphics frame={frame} index={index} />
       <Atmosphere frame={frame} calm={calm} />
       <AbsoluteFill style={{ padding: 86, justifyContent: "flex-end", background:
         "linear-gradient(0deg,rgba(2,7,15,.96) 0%,rgba(2,7,15,.62) 34%,transparent 76%)" }}>
