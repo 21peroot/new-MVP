@@ -162,8 +162,30 @@ def _public_file(relative_path: str) -> Path:
 
 
 def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]:
-    """Resolve requested AI/library visuals; gracefully degrade AI scenes to procedural."""
+    """Resolve base visuals and scene-aware AI layers, reusing every cached asset."""
     warnings: list[str] = []
+    from .providers import FreeFirstImageRouter
+    from .visual_assets import plan_scene_layers, prompt_digest
+
+    router = None
+    generated_count = 0
+    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "24")))
+
+    def generate_cached(prompt: str, relative: str) -> str:
+        nonlocal router, generated_count
+        destination = _public_file(relative)
+        if destination.is_file() and destination.stat().st_size > 1024:
+            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        if generated_count >= max_assets:
+            raise RuntimeError(
+                f"Layered AI asset budget reached ({max_assets}); increase MAX_LAYERED_AI_ASSETS explicitly"
+            )
+        if router is None:
+            router = FreeFirstImageRouter()
+        generated_count += 1
+        generated = router.generate(prompt, destination)
+        return generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
     for scene in item.scenes:
         visual = scene.visual
         if visual.mode == "asset":
@@ -182,28 +204,50 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 shutil.copy2(source, destination)
             visual.media_path = f"assets/{visual.asset_ids[0]}-{source.name}"
             continue
+
+        if visual.mode != "ai":
+            continue
+
+        base_prompt = (visual.prompt or visual.brief) + (
+            ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
+            "safe crop margins, coherent environment, no text or watermark."
+        )
         if visual.media_path:
             media = _public_file(visual.media_path)
             if not media.is_file():
                 raise FileNotFoundError(f"Scene {scene.scene_id} media not found: {media}")
-            continue
-        if visual.mode == "ai":
-            prompt = (visual.prompt or visual.brief) + ". Vertical 9:16 composition, cinematic documentary realism, clear focal subject, safe crop margins, no text or watermark."
-            prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
-            relative = f"ai/{project_id}-{scene.scene_id}-{prompt_digest}.png"
-            destination = _public_file(relative)
-            if destination.is_file() and destination.stat().st_size > 1024:
-                visual.media_path = relative
-                continue
+        else:
+            digest = prompt_digest(base_prompt)
             try:
-                from .providers import FreeFirstImageRouter
-                generated = FreeFirstImageRouter().generate(prompt, destination)
-                visual.media_path = generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+                visual.media_path = generate_cached(
+                    base_prompt, f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
+                )
             except Exception as exc:
                 visual.mode = "procedural"
-                # Provider adapters redact credentials and bound HTTP diagnostics.
                 reason = " ".join(str(exc).split())[:500]
-                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural: {reason}")
+                warnings.append(f"{scene.scene_id}: base AI visual fallback to procedural: {reason}")
+                continue
+
+        if visual.composition != "layered" or visual.layers:
+            continue
+
+        plans = plan_scene_layers(scene.scene_id, visual.brief, visual.prompt or visual.brief)
+        for plan in plans:
+            digest = prompt_digest(plan.prompt)
+            relative = f"ai/{project_id}-{scene.scene_id}-{plan.role}-{digest}.png"
+            try:
+                media_path = generate_cached(plan.prompt, relative)
+                visual.layers.append({
+                    "media_path": media_path,
+                    "role": plan.role,
+                    "x": plan.x, "y": plan.y,
+                    "width": plan.width, "height": plan.height,
+                    "opacity": plan.opacity, "z_index": plan.z_index,
+                    "movement": plan.movement, "blend_mode": plan.blend_mode,
+                })
+            except Exception as exc:
+                reason = " ".join(str(exc).split())[:350]
+                warnings.append(f"{scene.scene_id}/{plan.role}: layer skipped: {reason}")
     return warnings
 
 
