@@ -96,7 +96,8 @@ def test_api_yang_menjadi_dingin_is_a_six_scene_45_second_production():
     assert project.project_id == "api-yang-menjadi-dingin"
     assert project.title == "Api yang Menjadi Dingin"
     assert project.total_frames == 49 * 30
-    assert project.total_frames - 5 * 24 == 45 * 30
+    assert project.total_frames == 49 * 30
+    assert project.timeline_frames == 45 * 30
     assert len(project.scenes) == 6
     assert all(scene.visual.mode == "procedural" for scene in project.scenes)
     assert all(scene.visual.subject and scene.visual.environment and scene.visual.action for scene in project.scenes)
@@ -132,3 +133,15 @@ def test_api_yang_menjadi_dingin_uses_dedicated_tsx_without_image_provider_calls
     assert warnings == []
     assert all(scene.visual.mode == "procedural" for scene in project.scenes)
     assert all(scene.visual.media_path is None and scene.visual.layers == [] for scene in project.scenes)
+
+
+
+def test_api_yang_menjadi_dingin_artwork_crossfades_fire_into_cool_safety():
+    artwork_path = Path(__file__).parents[1] / "src" / "remotion" / "ApiYangMenjadiDinginArtwork.tsx"
+    source = artwork_path.read_text(encoding="utf-8")
+    assert 'sceneId === "scene-05-mukjizat-api-dingin"' in source
+    assert 'sceneId === "scene-06-keselamatan-ibrahim"' in source
+    assert "const cooling = miracle ? Math.min(1, Math.max(0, frame / 190))" in source
+    assert "opacity={1 - cooling}" in source
+    assert "opacity={cooling}" in source
+    assert "<IbrahimSilhouette frame={frame} safe/>" in source
