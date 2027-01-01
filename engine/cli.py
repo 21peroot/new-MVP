@@ -118,8 +118,8 @@ def prepare(project: Path = typer.Argument(..., exists=True, readable=True),
 
 @app.command()
 def synthesize(project: Path = typer.Argument(..., exists=True, readable=True),
-               output: Path = typer.Option(Path("public/audio/narration.mp3"))):
-    """Generate Indonesian narration using the optional Edge TTS adapter."""
+               output: Path = typer.Option(Path("public/audio/narration.wav"))):
+    """Generate Indonesian narration using Gemini TTS (Google AI Studio API)."""
     item = load_project(project)
     script = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
     if not script:
