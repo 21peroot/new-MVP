@@ -203,7 +203,7 @@ def test_cloudflare_background_removal_returns_transparent_png(tmp_path, monkeyp
 
     def fake_request(url, **kwargs):
         seen.append((url, kwargs))
-        if url.endswith("/bria/rmbg-3.0"):
+        if url.endswith("/ai/run"):
             return {"result": {"image": "https://images.invalid/cutout.png"}}, "application/json"
         return cutout, "image/png"
 
@@ -212,9 +212,11 @@ def test_cloudflare_background_removal_returns_transparent_png(tmp_path, monkeyp
 
     assert output.read_bytes() == cutout
     assert len(seen) == 2
+    assert seen[0][0].endswith("/accounts/account/ai/run")
     payload = seen[0][1]["payload"]
-    assert payload["image"].startswith("data:image/png;base64,")
-    assert payload["preserve_alpha"] is True
+    assert payload["model"] == "bria/rmbg-3.0"
+    assert payload["input"]["image"].startswith("data:image/png;base64,")
+    assert payload["input"]["preserve_alpha"] is True
 
 
 def test_cloudflare_background_removal_rejects_opaque_result(tmp_path, monkeypatch):
