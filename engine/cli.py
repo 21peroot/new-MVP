@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -186,7 +187,8 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
             continue
         if visual.mode == "ai":
             prompt = (visual.prompt or visual.brief) + ". Vertical 9:16 composition, cinematic documentary realism, clear focal subject, safe crop margins, no text or watermark."
-            relative = f"ai/{project_id}-{scene.scene_id}.png"
+            prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
+            relative = f"ai/{project_id}-{scene.scene_id}-{prompt_digest}.png"
             destination = _public_file(relative)
             if destination.is_file() and destination.stat().st_size > 1024:
                 visual.media_path = relative
@@ -194,7 +196,7 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
             try:
                 from .providers import FreeFirstImageRouter
                 FreeFirstImageRouter().generate(prompt, destination)
-                visual.media_path = f"ai/{project_id}-{scene.scene_id}.png"
+                visual.media_path = relative
             except Exception as exc:
                 visual.mode = "procedural"
                 warnings.append(f"{scene.scene_id}: AI visual fallback to procedural ({type(exc).__name__})")

@@ -20,9 +20,9 @@ def _request(url: str, *, method: str = "GET", payload: dict | None = None,
             raw = response.read()
             content_type = response.headers.get("Content-Type", "")
     except HTTPError as exc:
-        # Do not include request headers or credentials in exceptions.
-        detail = exc.read(1200).decode("utf-8", errors="replace")
-        raise RuntimeError(f"Provider returned HTTP {exc.code}: {detail}") from None
+        # Provider error bodies can echo user prompts or sensitive request data.
+        # Keep the status code only; never surface response bodies in CLI logs.
+        raise RuntimeError(f"Provider returned HTTP {exc.code}") from None
     except (URLError, TimeoutError) as exc:
         raise RuntimeError(f"Provider request failed: {type(exc).__name__}") from None
     if "json" in content_type or raw[:1] in (b"{", b"["):
