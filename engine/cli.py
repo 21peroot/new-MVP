@@ -460,8 +460,11 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
+        os.getenv("GEMINI_TTS_MODELS", "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview,gemini-2.5-flash-tts"),
+        os.getenv("GEMINI_TTS_MAX_REQUESTS_PER_MODEL", "3"),
+        os.getenv("GEMINI_TTS_CHUNK_WORDS", "18"),
         (os.getenv("GEMINI_TTS_STYLE") or "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."),
-        item.audio.voice, "audio-chunk-sync-v5-ambient-score-v1",
+        item.audio.voice, "audio-chunk-sync-v6-multi-model-cache",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -519,10 +522,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             narration = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
             if not narration:
                 raise RuntimeError("Project has no narration text; refusing to render a silent production video")
-            from .gemini_tts import GeminiTTSProvider
+            from .gemini_tts import GeminiTTSRouter
+            import hashlib
             import wave
 
-            provider = GeminiTTSProvider()
+            max_per_model = max(1, int(os.getenv("GEMINI_TTS_MAX_REQUESTS_PER_MODEL", "3")))
+            chunk_words = max(7, int(os.getenv("GEMINI_TTS_CHUNK_WORDS", "18")))
+            router = GeminiTTSRouter(max_requests_per_model=max_per_model)
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
             audio_path.parent.mkdir(parents=True, exist_ok=True)
             temp_dir = audio_path.parent / f"{item.project_id}-narration-chunks"
@@ -530,29 +536,44 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             combined_frames = bytearray()
             sample_rate = 24000
             total_samples = 0
+            style = os.getenv("GEMINI_TTS_STYLE", "").strip() or (
+                "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
+            )
+
+            def read_cached_chunk(path: Path):
+                if not path.is_file() or path.stat().st_size <= 44:
+                    return None
+                try:
+                    with wave.open(str(path), "rb") as cached:
+                        params = cached.getparams()
+                        if (params.nchannels != 1 or params.sampwidth != 2
+                                or params.framerate != sample_rate or params.nframes <= 0):
+                            return None
+                        frames = cached.readframes(params.nframes)
+                        if not frames or not any(frames):
+                            return None
+                        return frames, len(frames) // params.sampwidth
+                except (wave.Error, EOFError):
+                    return None
+
             for scene_index, scene in enumerate(item.scenes):
                 scene.narration_cues = []
                 words = scene.narration.strip().split()
-                chunks = [" ".join(words[index:index + 7]) for index in range(0, len(words), 7)]
+                chunks = [" ".join(words[index:index + chunk_words])
+                          for index in range(0, len(words), chunk_words)]
                 scene_start_samples = total_samples
                 for chunk_index, chunk in enumerate(chunks):
-                    chunk_path = temp_dir / f"scene-{scene_index:02d}-chunk-{chunk_index:03d}.wav"
-                    provider.synthesize(chunk, item.audio.voice, chunk_path)
-                    with wave.open(str(chunk_path), "rb") as wav:
-                        params = wav.getparams()
-                        if params.nchannels != 1 or params.sampwidth != 2 or params.framerate != sample_rate:
-                            raise RuntimeError("Narration chunks must be mono 24 kHz PCM WAV")
-                        frames = wav.readframes(wav.getnframes())
-                        chunk_samples = len(frames) // params.sampwidth
-                    start_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
-                    total_samples += chunk_samples
-                    end_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
-                    scene.narration_cues.append(NarrationCue(
-                        start_frame=start_frame,
-                        end_frame=max(start_frame + 1, end_frame),
-                        text=chunk,
-                    ))
-                    combined_frames.extend(frames)
+                    cache_key = hashlib.sha256(
+                        f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{style}".encode("utf-8")
+                    ).hexdigest()[:16]
+                    chunk_path = temp_dir / f"scene-{scene_index:02d}-chunk-{chunk_index:03d}-{cache_key}.wav"
+                    cached_audio = read_cached_chunk(chunk_path)
+                    if cached_audio is None:
+                        router.synthesize(chunk, item.audio.voice, chunk_path)
+                        cached_audio = read_cached_chunk(chunk_path)
+                    if cached_audio is None:
+                        raise RuntimeError(f"Cached/generated narration chunk is invalid: {chunk_path.name}")
+                    frames, chunk_samples = cached_audio
                 scene_audio_frames = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
                 overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
                 scene.duration_frames = max(1, scene_audio_frames + overlap)
