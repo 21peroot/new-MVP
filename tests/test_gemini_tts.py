@@ -120,3 +120,81 @@ def test_gemini_tts_accepts_google_ai_studio_secret_alias(monkeypatch, tmp_path:
         GeminiTTSProvider().synthesize("Halo dunia", "Charon", tmp_path / "narration.wav")
     request = mocked.call_args.args[0]
     assert request.get_header("X-goog-api-key") == "studio-key"
+
+
+
+def test_gemini_tts_router_uses_ordered_models_and_caps_each_at_three(tmp_path: Path):
+    from engine.gemini_tts import GeminiTTSRouter
+
+    calls = []
+
+    class FakeProvider:
+        def __init__(self, model):
+            self.model = model
+
+        def synthesize(self, text, voice, output_path):
+            calls.append(self.model)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_bytes(b"ok")
+            return output_path
+
+    models = ["flash-main", "flash-lite", "flash-preview", "legacy"]
+    router = GeminiTTSRouter(models=models, provider_factory=FakeProvider)
+    for index in range(10):
+        router.synthesize(f"chunk {index}", "Kore", tmp_path / f"{index}.wav")
+
+    assert calls == ["flash-main"] * 3 + ["flash-lite"] * 3 + ["flash-preview"] * 3 + ["legacy"]
+    assert all(count <= 3 for count in router.request_counts.values())
+
+
+def test_gemini_tts_router_skips_model_after_429(tmp_path: Path):
+    from engine.gemini_tts import GeminiTTSAPIError, GeminiTTSRouter
+
+    calls = []
+
+    class FakeProvider:
+        def __init__(self, model):
+            self.model = model
+
+        def synthesize(self, text, voice, output_path):
+            calls.append(self.model)
+            if self.model == "flash-main":
+                raise GeminiTTSAPIError(429, "quota exceeded")
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_bytes(b"ok")
+            return output_path
+
+    router = GeminiTTSRouter(
+        models=["flash-main", "flash-lite", "legacy"],
+        provider_factory=FakeProvider,
+    )
+    router.synthesize("Halo", "Kore", tmp_path / "out.wav")
+    assert calls == ["flash-main", "flash-lite"]
+    assert router.request_counts == {"flash-main": 3, "flash-lite": 1, "legacy": 0}
+
+
+def test_gemini_tts_router_fails_when_all_model_budgets_are_exhausted(tmp_path: Path):
+    from engine.gemini_tts import GeminiTTSRouter
+
+    calls = []
+
+    class FakeProvider:
+        def __init__(self, model):
+            self.model = model
+
+        def synthesize(self, text, voice, output_path):
+            calls.append(self.model)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_bytes(b"ok")
+            return output_path
+
+    router = GeminiTTSRouter(
+        models=["first", "second"],
+        max_requests_per_model=1,
+        provider_factory=FakeProvider,
+    )
+    router.synthesize("one", "Kore", tmp_path / "one.wav")
+    router.synthesize("two", "Kore", tmp_path / "two.wav")
+    with pytest.raises(RuntimeError, match="exhausted"):
+        router.synthesize("three", "Kore", tmp_path / "three.wav")
+    assert calls == ["first", "second"]
