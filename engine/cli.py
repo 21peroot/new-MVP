@@ -197,8 +197,8 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 continue
             try:
                 from .providers import FreeFirstImageRouter
-                FreeFirstImageRouter().generate(prompt, destination)
-                visual.media_path = relative
+                generated = FreeFirstImageRouter().generate(prompt, destination)
+                visual.media_path = generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
             except Exception as exc:
                 visual.mode = "procedural"
                 # Provider adapters redact credentials and bound HTTP diagnostics.
