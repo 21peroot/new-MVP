@@ -13,7 +13,7 @@
     {
       "scene_id": "scene-01-kemarahan-kaum",
       "duration_frames": 210,
-      "narration": "Kaum Nabi Ibrahim berkata, bakarlah dia dan tolonglah tuhan-tuhan kalian, jika kalian hendak bertindak.",
+      "narration": "Kaum Nabi Ibrahim berkata, bakarlah dia dan tolonglah tuhan-tuhan kalian, jika kalian hendak bertindak. Mereka menolak kebenaran dan tetap membela sesembahan mereka.",
       "visual": {
         "mode": "procedural",
         "brief": "Kemarahan kaum Nabi Ibrahim di kota kuno Mesopotamia setelah seruan mereka untuk membela berhala",
@@ -45,7 +45,7 @@
     {
       "scene_id": "scene-02-persiapan-api",
       "duration_frames": 210,
-      "narration": "Mereka menyiapkan api untuk menjalankan keputusan itu.",
+      "narration": "Mereka menyiapkan api untuk menjalankan keputusan itu. Tumpukan kayu membesar, sementara keputusan mereka kian nyata.",
       "visual": {
         "mode": "procedural",
         "brief": "Persiapan tumpukan kayu besar untuk menyalakan api di luar kota kuno",
@@ -77,7 +77,7 @@
     {
       "scene_id": "scene-03-kobaran-api",
       "duration_frames": 240,
-      "narration": "Mereka mengira kobaran api akan mengakhiri perjuangan Ibrahim.",
+      "narration": "Mereka mengira kobaran api akan mengakhiri perjuangan Ibrahim. Nyala menjulang tinggi, disertai asap dan bara yang beterbangan.",
       "visual": {
         "mode": "procedural",
         "brief": "Kobaran api raksasa menjulang di lapangan malam, menjadi pusat visual yang menguasai seluruh bingkai",
@@ -109,7 +109,7 @@
     {
       "scene_id": "scene-04-nabi-ibrahim-di-hadapan-api",
       "duration_frames": 210,
-      "narration": "Namun, Allah berkehendak lain. Api itu tidak berkuasa atas hamba-Nya.",
+      "narration": "Namun, Allah berkehendak lain. Api itu tidak berkuasa atas hamba-Nya. Keteguhan Ibrahim tetap terjaga di hadapan ancaman itu.",
       "visual": {
         "mode": "procedural",
         "brief": "Sosok Nabi Ibrahim berdiri tenang di tengah kobaran api, ditampilkan hanya dari belakang sebagai siluet tanpa wajah",
@@ -176,7 +176,7 @@
     {
       "scene_id": "scene-06-keselamatan-ibrahim",
       "duration_frames": 330,
-      "narration": "Mereka bermaksud mencelakakan Ibrahim, tetapi Allah menjadikan mereka pihak yang paling merugi.",
+      "narration": "Mereka bermaksud mencelakakan Ibrahim, tetapi Allah menjadikan mereka pihak yang paling merugi. Peristiwa ini menunjukkan bahwa pertolongan Allah melampaui segala kekuatan manusia.",
       "visual": {
         "mode": "procedural",
         "brief": "Penutup damai setelah mukjizat, Nabi Ibrahim selamat di tengah suasana sejuk dan cahaya pagi yang lembut",
