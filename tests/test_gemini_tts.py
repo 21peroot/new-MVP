@@ -36,20 +36,46 @@ class FakeResponse:
 
 def test_gemini_tts_writes_wav_and_uses_api_key(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    audio = wav_bytes()
-    response = {"output_audio": {"data": base64.b64encode(audio).decode()}}
+    pcm = b"\x00\x00" * 240
+    response = {
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "inlineData": {
+                        "mimeType": "audio/L16;rate=24000",
+                        "data": base64.b64encode(pcm).decode(),
+                    }
+                }]
+            }
+        }]
+    }
     with patch("engine.gemini_tts.urlopen", return_value=FakeResponse(response)) as mocked:
         output = tmp_path / "narration.wav"
         result = GeminiTTSProvider().synthesize("Halo dunia", "Kore", output)
 
     assert result == output
-    assert output.read_bytes() == audio
+    with wave.open(str(output), "rb") as audio:
+        assert audio.getnchannels() == 1
+        assert audio.getsampwidth() == 2
+        assert audio.getframerate() == 24000
+        assert audio.readframes(240) == pcm
     request = mocked.call_args.args[0]
     assert request.get_header("X-goog-api-key") == "test-key"
+    assert request.full_url.endswith("/models/gemini-3.8-flash-tts:generateContent")
     payload = json.loads(request.data)
-    assert payload["model"] == "gemini-3.8-flash-tts"
-    assert payload["generation_config"]["speech_config"] == [{"voice": "Kore"}]
-    assert payload["input"][0]["content"][0]["text"] == "Halo dunia"
+    assert payload["generationConfig"]["responseModalities"] == ["AUDIO"]
+    assert payload["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Kore"
+    assert "Halo dunia" in payload["contents"][0]["parts"][0]["text"]
+
+
+def test_gemini_tts_accepts_legacy_wav_response(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    audio = wav_bytes()
+    response = {"output_audio": {"data": base64.b64encode(audio).decode()}}
+    with patch("engine.gemini_tts.urlopen", return_value=FakeResponse(response)):
+        output = tmp_path / "narration.wav"
+        GeminiTTSProvider().synthesize("Halo dunia", "Kore", output)
+    assert output.read_bytes() == audio
 
 
 def test_gemini_tts_requires_api_key(monkeypatch, tmp_path: Path):
