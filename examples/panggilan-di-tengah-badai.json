@@ -1,0 +1,132 @@
+{
+  "schema_version": "1.0",
+  "project_id": "panggilan-di-tengah-badai",
+  "title": "Panggilan di Tengah Badai",
+  "language": "id-ID",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_target_seconds": 45
+  },
+  "scenes": [
+    {
+      "scene_id": "scene-01-banjir",
+      "duration_frames": 180,
+      "narration": "Air bah datang. Hujan turun dengan deras, sementara air memancar dari bumi. Peristiwa besar yang telah diperingatkan Nabi Nuh pun tiba.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Pembukaan banjir besar pada zaman Nabi Nuh",
+        "prompt": "Vertical 9:16 cinematic historical epic establishing shot of an ancient landscape overwhelmed by a vast flood, torrential rain, dark layered storm clouds, water surging across the land, distant lightning, realistic ancient Near Eastern environment, solemn reverent atmosphere, no modern objects, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "PANGGILAN DI TENGAH BADAI"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-02-bahtera",
+      "duration_frames": 240,
+      "narration": "Atas perintah Allah, Nabi Nuh dan orang-orang beriman naik ke bahtera. Dengan nama Allah, bahtera itu mulai berlayar.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Bahtera Nabi Nuh mulai berlayar di tengah banjir",
+        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark sailing through a colossal flood, towering storm waves, heavy rain and dramatic clouds, a few distant human silhouettes aboard seen only from behind, no visible faces, no identifiable depiction of any prophet, historically inspired wooden construction, epic scale, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "DENGAN NAMA ALLAH"
+      ],
+      "transition_out": "cut",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-03-panggilan",
+      "duration_frames": 270,
+      "narration": "Gelombang menjulang seperti gunung. Di tengah keadaan itu, Nabi Nuh memanggil putranya yang berada jauh dari bahtera, mengajaknya untuk ikut berlayar.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Nabi Nuh memanggil putranya dari bahtera, tanpa wajah terlihat",
+        "prompt": "Vertical 9:16 respectful cinematic historical scene on the deck of an ancient wooden ark during a catastrophic flood. A dignified elderly robed man representing Prophet Nuh is shown strictly from behind, face completely outside the frame, standing at a safe distance and calling toward a small distant male silhouette on a rocky rise. Both figures are anonymous silhouettes, no facial features, no reflections, no frontal view. Towering waves between them, reverent restrained visual storytelling, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [
+        "SEBUAH PANGGILAN DI TENGAH BADAI"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-04-pilihan",
+      "duration_frames": 240,
+      "narration": "Namun putranya menolak. Ia memilih mencari perlindungan di gunung, karena mengira tempat yang tinggi akan menyelamatkannya dari air bah.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Putra Nabi Nuh memilih menuju gunung saat air bah meninggi",
+        "prompt": "Vertical 9:16 cinematic wide shot of a lone young adult male figure in modest ancient robes seen only from behind, climbing a steep rocky mountain slope above a catastrophic flood, enormous waves rising below, storm and rain, face never visible, no facial details or reflection, historically inspired landscape, tragic solemn mood, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "GUNUNG YANG DIKIRA MENYELAMATKAN"
+      ],
+      "transition_out": "cut",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-05-gelombang",
+      "duration_frames": 240,
+      "narration": "Tetapi gelombang besar memisahkan mereka. Putra itu pun termasuk di antara mereka yang tenggelam. Tidak ada perlindungan dari ketetapan Allah, kecuali bagi yang dirahmati-Nya.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Gelombang besar memisahkan bahtera dan sosok di gunung",
+        "prompt": "Vertical 9:16 dramatic respectful cinematic depiction of an immense dark ocean wave rising between a distant ancient wooden ark and a rocky mountain slope, tiny anonymous robed silhouette seen from behind on the slope, no face, no body detail, no depiction of drowning or suffering, overwhelming scale of nature, stormy historical atmosphere, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "GELOMBANG MEMISAHKAN MEREKA"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-06-judi",
+      "duration_frames": 180,
+      "narration": "Kemudian Allah memerintahkan bumi menelan airnya dan langit berhenti mencurahkan hujan. Bahtera pun berlabuh di Gunung Judi. Kisah ini mengingatkan kita untuk taat dan berharap hanya kepada Allah.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Bahtera berhenti di Gunung Judi setelah air surut",
+        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark resting safely on a rocky mountain landscape inspired by Mount Judi after a great flood, rain has stopped, clouds parting with gentle dawn light, receding waters in the valley, peaceful solemn hopeful atmosphere, no people in foreground, no text, no watermark."
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "QS. HUD: 40–44",
+        "KESELAMATAN ADA DALAM RAHMAT ALLAH"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    }
+  ],
+  "audio": {
+    "narration_path": null,
+    "music_path": null,
+    "voice": "Kore"
+  },
+  "approval": {
+    "script": "approved",
+    "final": "pending"
+  }
+}
