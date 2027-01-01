@@ -1,4 +1,4 @@
-"""Gemini 3.8 Flash TTS adapter using the documented generateContent API."""
+"""Gemini TTS adapter using the Gemini generateContent speech configuration."""
 from __future__ import annotations
 
 import base64
@@ -11,15 +11,14 @@ from urllib.request import Request, urlopen
 
 
 class GeminiTTSProvider:
-    """Generate a validated WAV narration with Gemini 3.8 Flash TTS."""
+    """Generate a validated WAV narration with a configurable Gemini TTS model."""
 
     def __init__(self) -> None:
-        self.api_key = os.getenv("GEMINI_API_KEY", "")
+        self.api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
+                        or os.getenv("GOOGLE_AI_STUDIO", ""))
         self.model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
-        self.style = os.getenv(
-            "GEMINI_TTS_STYLE",
-            "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace.",
-        )
+        default_style = "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
+        self.style = os.getenv("GEMINI_TTS_STYLE", "").strip() or default_style
         self.endpoint = os.getenv(
             "GEMINI_API_ENDPOINT", "https://generativelanguage.googleapis.com/v1beta"
         ).rstrip("/")
@@ -31,17 +30,18 @@ class GeminiTTSProvider:
         if not transcript:
             raise ValueError("TTS input text must not be empty")
 
+        # Gemini 3.8 TTS expects verbatim transcript text; style belongs in
+        # part.speechMetadata and the selected voice in voiceConfig.voice.
+        part = {"text": transcript}
+        if self.style:
+            part["speechMetadata"] = {"style": self.style}
         payload = {
-            "contents": [{
-                "role": "user",
-                "parts": [{
-                    "text": transcript,
-                    "speech_metadata": {"style": self.style},
-                }],
-            }],
+            "contents": [{"role": "user", "parts": [part]}],
             "generationConfig": {
                 "responseModalities": ["AUDIO"],
-                "speechConfig": {"voiceConfig": {"voice": voice or "Kore"}},
+                "speechConfig": {
+                    "voiceConfig": {"voice": voice or "Charon"},
+                },
             },
         }
         request = Request(
@@ -54,7 +54,6 @@ class GeminiTTSProvider:
             with urlopen(request, timeout=300) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
-            # Do not expose request headers, API keys, or provider response bodies.
             raise RuntimeError(f"Gemini TTS API returned HTTP {exc.code}") from None
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"Gemini TTS request failed: {type(exc).__name__}") from None
@@ -63,7 +62,6 @@ class GeminiTTSProvider:
             raise RuntimeError("Gemini TTS API returned an unexpected response")
         encoded = (result.get("output_audio") or {}).get("data")
         audio_mime = (result.get("output_audio") or {}).get("mime_type", "audio/wav")
-        # Compatibility with Interactions API response envelopes.
         if not encoded:
             for step in result.get("steps", []):
                 if step.get("type") != "model_output":
@@ -72,6 +70,9 @@ class GeminiTTSProvider:
                     if block.get("type") == "audio" and block.get("data"):
                         encoded = block["data"]
                         audio_mime = block.get("mime_type", block.get("mimeType", "audio/wav"))
+                        break
+                if encoded:
+                    break
         if not encoded:
             candidates = result.get("candidates") or []
             for part in ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []:
@@ -95,7 +96,6 @@ class GeminiTTSProvider:
         if audio_bytes.startswith(b"RIFF") and audio_bytes[8:12] == b"WAVE":
             output_path.write_bytes(audio_bytes)
         elif "l16" in audio_mime.lower() or "pcm" in audio_mime.lower():
-            # Only explicit raw-PCM responses may be wrapped. Unary TTS defaults to WAV.
             if len(audio_bytes) % 2:
                 raise RuntimeError("Gemini TTS returned PCM with an invalid byte count")
             try:
@@ -112,11 +112,12 @@ class GeminiTTSProvider:
 
         try:
             with wave.open(str(output_path), "rb") as wav:
-                if wav.getnchannels() < 1 or wav.getframerate() < 1 or wav.getnframes() <= 0:
-                    raise RuntimeError("Gemini TTS returned an empty or invalid WAV")
+                if wav.getnchannels() != 1 or wav.getsampwidth() != 2 or wav.getframerate() != 24000 or wav.getnframes() <= 0:
+                    raise RuntimeError("Gemini TTS returned an unsupported or empty WAV format")
                 frames = wav.readframes(wav.getnframes())
                 if not any(frames):
                     raise RuntimeError("Gemini TTS returned silent audio")
         except (wave.Error, EOFError) as exc:
+            output_path.unlink(missing_ok=True)
             raise RuntimeError("Gemini TTS output is not a valid WAV file") from exc
         return output_path

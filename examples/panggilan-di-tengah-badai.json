@@ -17,7 +17,22 @@
       "visual": {
         "mode": "ai",
         "brief": "Pembukaan banjir besar pada zaman Nabi Nuh",
-        "prompt": "Vertical 9:16 cinematic historical epic establishing shot of an ancient landscape overwhelmed by a vast flood, torrential rain, dark layered storm clouds, water surging across the land, distant lightning, realistic ancient Near Eastern environment, solemn reverent atmosphere, no modern objects, no text, no watermark."
+        "prompt": "Vertical 9:16 cinematic historical epic establishing shot of an ancient landscape overwhelmed by a vast flood, torrential rain, dark layered storm clouds, water surging across the land, distant lightning, realistic ancient Near Eastern environment, solemn reverent atmosphere, no modern objects, no text, no watermark.",
+        "subject": "ancient landscape overwhelmed by a vast flood",
+        "environment": "wide ancient Near Eastern plain with submerged land and distant settlement remnants",
+        "action": "torrential rain falls as floodwater surges across the land",
+        "mood": "ominous, monumental and solemn",
+        "time_of_day": "dark overcast daylight",
+        "weather": "torrential rain, thunderstorm and distant lightning",
+        "supporting_elements": [
+          "dark layered cumulonimbus cloud banks",
+          "partly submerged ancient trees and structures"
+        ],
+        "visual_constraints": [
+          "no modern objects",
+          "no text or symbols",
+          "no identifiable people in foreground"
+        ]
       },
       "camera": {
         "movement": "slow_push_in"
@@ -35,7 +50,22 @@
       "visual": {
         "mode": "ai",
         "brief": "Bahtera Nabi Nuh mulai berlayar di tengah banjir",
-        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark sailing through a colossal flood, towering storm waves, heavy rain and dramatic clouds, a few distant human silhouettes aboard seen only from behind, no visible faces, no identifiable depiction of any prophet, historically inspired wooden construction, epic scale, no text, no watermark."
+        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark sailing through a colossal flood, towering storm waves, heavy rain and dramatic clouds, a few distant human silhouettes aboard seen only from behind, no visible faces, no identifiable depiction of any prophet, historically inspired wooden construction, epic scale, no text, no watermark.",
+        "subject": "majestic ancient wooden ark with historically inspired timber construction",
+        "environment": "open flood sea beneath immense storm clouds",
+        "action": "the ark sails steadily through towering waves",
+        "mood": "epic, reverent and determined",
+        "time_of_day": "storm-darkened daylight",
+        "weather": "heavy rain, strong wind and distant lightning",
+        "supporting_elements": [
+          "towering foamy ocean wave crests",
+          "distant anonymous human silhouettes seen only from behind"
+        ],
+        "visual_constraints": [
+          "no visible faces",
+          "no identifiable depiction of a prophet",
+          "no modern construction details"
+        ]
       },
       "camera": {
         "movement": "slow_push_in"
@@ -53,7 +83,23 @@
       "visual": {
         "mode": "ai",
         "brief": "Nabi Nuh memanggil putranya dari bahtera, tanpa wajah terlihat",
-        "prompt": "Vertical 9:16 respectful cinematic historical scene on the deck of an ancient wooden ark during a catastrophic flood. A dignified elderly robed man representing Prophet Nuh is shown strictly from behind, face completely outside the frame, standing at a safe distance and calling toward a small distant male silhouette on a rocky rise. Both figures are anonymous silhouettes, no facial features, no reflections, no frontal view. Towering waves between them, reverent restrained visual storytelling, no text, no watermark."
+        "prompt": "Vertical 9:16 respectful cinematic historical scene on the deck of an ancient wooden ark during a catastrophic flood. A dignified elderly robed man representing Prophet Nuh is shown strictly from behind, face completely outside the frame, standing at a safe distance and calling toward a small distant male silhouette on a rocky rise. Both figures are anonymous silhouettes, no facial features, no reflections, no frontal view. Towering waves between them, reverent restrained visual storytelling, no text, no watermark.",
+        "subject": "two anonymous robed figures, one elderly figure on the ark seen strictly from behind and one small distant young figure on a rocky rise",
+        "environment": "ancient ark deck facing a distant rocky slope across a catastrophic flood",
+        "action": "the elderly back-facing figure calls toward the distant young figure",
+        "mood": "urgent, reverent and emotionally restrained",
+        "time_of_day": "overcast storm daylight",
+        "weather": "towering waves, rain and dark storm clouds",
+        "supporting_elements": [
+          "wooden ark rail and rigging in foreground",
+          "immense wave wall separating the two figures"
+        ],
+        "visual_constraints": [
+          "Prophet Nuh strictly from behind with face entirely outside frame",
+          "no face, facial features, reflections or face-shaped shadows",
+          "both figures anonymous and distant",
+          "no written dialogue or text"
+        ]
       },
       "camera": {
         "movement": "slow_pan"
@@ -71,7 +117,23 @@
       "visual": {
         "mode": "ai",
         "brief": "Putra Nabi Nuh memilih menuju gunung saat air bah meninggi",
-        "prompt": "Vertical 9:16 cinematic wide shot of a lone young adult male figure in modest ancient robes seen only from behind, climbing a steep rocky mountain slope above a catastrophic flood, enormous waves rising below, storm and rain, face never visible, no facial details or reflection, historically inspired landscape, tragic solemn mood, no text, no watermark."
+        "prompt": "Vertical 9:16 cinematic wide shot of a lone young adult male figure in modest ancient robes seen only from behind, climbing a steep rocky mountain slope above a catastrophic flood, enormous waves rising below, storm and rain, face never visible, no facial details or reflection, historically inspired landscape, tragic solemn mood, no text, no watermark.",
+        "subject": "lone young adult male in modest ancient robes seen only from behind",
+        "environment": "steep rocky mountain slope above a vast flooded valley",
+        "action": "the young figure climbs toward higher ground while floodwater rises below",
+        "mood": "tragic, tense and restrained",
+        "time_of_day": "storm-darkened daylight",
+        "weather": "heavy rain, wind and storm clouds",
+        "supporting_elements": [
+          "rocky ridge leading upward",
+          "rising floodwater and distant wave crests"
+        ],
+        "visual_constraints": [
+          "face never visible",
+          "no facial details or reflection",
+          "no graphic depiction of drowning",
+          "no modern objects"
+        ]
       },
       "camera": {
         "movement": "slow_pull_out"
@@ -89,7 +151,23 @@
       "visual": {
         "mode": "ai",
         "brief": "Gelombang besar memisahkan bahtera dan sosok di gunung",
-        "prompt": "Vertical 9:16 dramatic respectful cinematic depiction of an immense dark ocean wave rising between a distant ancient wooden ark and a rocky mountain slope, tiny anonymous robed silhouette seen from behind on the slope, no face, no body detail, no depiction of drowning or suffering, overwhelming scale of nature, stormy historical atmosphere, no text, no watermark."
+        "prompt": "Vertical 9:16 dramatic respectful cinematic depiction of an immense dark ocean wave rising between a distant ancient wooden ark and a rocky mountain slope, tiny anonymous robed silhouette seen from behind on the slope, no face, no body detail, no depiction of drowning or suffering, overwhelming scale of nature, stormy historical atmosphere, no text, no watermark.",
+        "subject": "immense dark ocean wave as the central focal subject",
+        "environment": "flooded valley between a distant ancient wooden ark and a rocky mountain slope",
+        "action": "a monumental wave rises and separates the ark from the distant mountain figure",
+        "mood": "grave, overwhelming and reverent",
+        "time_of_day": "dark overcast daylight",
+        "weather": "severe storm and heavy rain",
+        "supporting_elements": [
+          "small ancient ark far in the distance",
+          "tiny anonymous robed silhouette seen from behind on the mountain slope"
+        ],
+        "visual_constraints": [
+          "no face or identifiable human details",
+          "no depiction of drowning or suffering",
+          "no graphic imagery",
+          "no modern objects"
+        ]
       },
       "camera": {
         "movement": "slow_push_in"
@@ -107,7 +185,23 @@
       "visual": {
         "mode": "ai",
         "brief": "Bahtera berhenti di Gunung Judi setelah air surut",
-        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark resting safely on a rocky mountain landscape inspired by Mount Judi after a great flood, rain has stopped, clouds parting with gentle dawn light, receding waters in the valley, peaceful solemn hopeful atmosphere, no people in foreground, no text, no watermark."
+        "prompt": "Vertical 9:16 cinematic photorealistic ancient wooden ark resting safely on a rocky mountain landscape inspired by Mount Judi after a great flood, rain has stopped, clouds parting with gentle dawn light, receding waters in the valley, peaceful solemn hopeful atmosphere, no people in foreground, no text, no watermark.",
+        "subject": "ancient wooden ark resting safely on a rocky mountain landscape inspired by Mount Judi",
+        "environment": "high rocky valley with receding floodwater and distant mountain ridges",
+        "action": "the floodwater subsides as the ark comes to rest and dawn light breaks through clouds",
+        "mood": "peaceful, hopeful and solemn",
+        "time_of_day": "gentle dawn",
+        "weather": "clearing clouds, light mist and calm air",
+        "supporting_elements": [
+          "soft golden shafts of dawn light",
+          "receding water channels and wet rocks"
+        ],
+        "visual_constraints": [
+          "no people in foreground",
+          "no modern objects",
+          "no text or watermark",
+          "quiet reverent atmosphere"
+        ]
       },
       "camera": {
         "movement": "slow_pull_out"
@@ -123,7 +217,7 @@
   "audio": {
     "narration_path": null,
     "music_path": null,
-    "voice": "Kore"
+    "voice": "Charon"
   },
   "approval": {
     "script": "approved",

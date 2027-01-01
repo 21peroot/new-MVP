@@ -1,28 +1,104 @@
 {
-  "schema_version":"1.0",
-  "project_id":"visual-motion-proof",
-  "title":"Visual Motion Proof — Storm and Ark",
-  "language":"id-ID",
-  "output":{"width":1080,"height":1920,"fps":30,"duration_target_seconds":4},
-  "scenes":[{
-    "scene_id":"storm-ark-motion",
-    "duration_frames":120,
-    "narration":"Ujian gerak kamera dan lapisan visual.",
-    "visual":{
-      "mode":"ai",
-      "brief":"Uji komposisi badai dan bahtera berlapis",
-      "media_path":"test-assets/storm-base.svg",
-      "composition":"layered",
-      "layers":[
-        {"media_path":"test-assets/ark-layer.svg","role":"ark-foreground","x":0,"y":0,"width":100,"height":100,"opacity":1,"z_index":2,"movement":"sway","blend_mode":"screen"},
-        {"media_path":"test-assets/rain-layer.svg","role":"rain","x":0,"y":0,"width":100,"height":100,"opacity":0.8,"z_index":3,"movement":"rise","blend_mode":"screen"}
-      ]
-    },
-    "camera":{"movement":"slow_push_in"},
-    "on_screen_text":["UJI GERAK SINEMATIK"],
-    "transition_out":"fade",
-    "audio_cues":[]
-  }],
-  "audio":{"narration_path":null,"music_path":null,"voice":"Kore"},
-  "approval":{"script":"approved","final":"pending"}
+  "schema_version": "1.0",
+  "project_id": "visual-motion-proof",
+  "title": "Visual Motion Proof — Full Thunderstorm and Ark",
+  "language": "id-ID",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_target_seconds": 4
+  },
+  "scenes": [
+    {
+      "scene_id": "storm-ark-motion",
+      "duration_frames": 120,
+      "narration": "Ujian gerak kamera dan lapisan visual.",
+      "visual": {
+        "mode": "ai",
+        "brief": "Badai laut sinematik dengan awan cumulonimbus gelap, kilat bercabang, hujan deras, bahtera kontras, dan gelombang foreground",
+        "media_path": "test-assets/storm-base.svg",
+        "composition": "layered",
+        "layers": [
+          {
+            "media_path": "test-assets/storm-clouds.svg",
+            "role": "dark-thunderclouds",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "opacity": 1,
+            "z_index": 1,
+            "movement": "cloud_drift",
+            "blend_mode": "normal"
+          },
+          {
+            "media_path": "test-assets/lightning-bolt.svg",
+            "role": "lightning-flash",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "opacity": 1,
+            "z_index": 2,
+            "movement": "lightning",
+            "blend_mode": "screen"
+          },
+          {
+            "media_path": "test-assets/ark-layer.svg",
+            "role": "ark-foreground",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "opacity": 1,
+            "z_index": 3,
+            "movement": "sway",
+            "blend_mode": "normal"
+          },
+          {
+            "media_path": "test-assets/foreground-waves.svg",
+            "role": "foreground-ocean",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "opacity": 1,
+            "z_index": 4,
+            "movement": "drift",
+            "blend_mode": "normal"
+          },
+          {
+            "media_path": "test-assets/rain-layer.svg",
+            "role": "heavy-rain",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "opacity": 0.9,
+            "z_index": 5,
+            "movement": "rise",
+            "blend_mode": "screen"
+          }
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "UJI GERAK SINEMATIK"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    }
+  ],
+  "audio": {
+    "narration_path": null,
+    "music_path": null,
+    "voice": "Kore"
+  },
+  "approval": {
+    "script": "approved",
+    "final": "pending"
+  }
 }

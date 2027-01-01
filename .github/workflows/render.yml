@@ -22,13 +22,13 @@ jobs:
       S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
       S3_REGION: ${{ vars.S3_REGION || 'auto' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install system media tools
         run: |
           sudo apt-get update
@@ -40,12 +40,15 @@ jobs:
           npx remotion browser ensure
       - name: Render with Gemini narration and run audio/video QC
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_AI_STUDIO_API_KEY || secrets.GOOGLE_AI_STUDIO }}
+          GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.GOOGLE_AI_STUDIO_API_KEY || secrets.GOOGLE_AI_STUDIO }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-tts' }}
           GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.8-flash' }}
           GEMINI_TTS_STYLE: ${{ vars.GEMINI_TTS_STYLE }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL: ${{ vars.CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL || 'false' }}
+          CLOUDFLARE_BACKGROUND_REMOVAL_MODEL: ${{ vars.CLOUDFLARE_BACKGROUND_REMOVAL_MODEL || 'bria/rmbg-3.0' }}
           AI_HORDE_API_KEY: ${{ secrets.AI_HORDE_API_KEY }}
           KLING_API_KEY: ${{ secrets.KLING_API_KEY }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}

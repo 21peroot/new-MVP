@@ -1,6 +1,9 @@
 from __future__ import annotations
+
 from pathlib import Path
+
 from .models import Project
+
 
 def _timestamp(seconds: float) -> str:
     ms = round(seconds * 1000)
@@ -9,16 +12,33 @@ def _timestamp(seconds: float) -> str:
     secs, ms = divmod(ms, 1000)
     return f"{hours:02}:{minutes:02}:{secs:02},{ms:03}"
 
+
 def create_scene_subtitles(project: Project, destination: Path) -> Path:
-    """Create a reviewable scene-level SRT draft; precise word timing needs forced alignment."""
-    rows = []
+    """Create chunked SRT captions aligned to the renderer's seven-word scene captions.
+
+    Timing is scene-progress based, not forced word alignment. The output therefore
+    matches the visible caption changes while remaining an approximation of speech timing.
+    """
+    rows: list[str] = []
     cursor = 0.0
-    for index, scene in enumerate(project.scenes, start=1):
-        end = cursor + scene.duration_frames / project.output.fps
-        text = scene.narration.strip()
-        if text:
-            rows.extend([str(index), f"{_timestamp(cursor)} --> {_timestamp(end)}", text, ""])
-        cursor = end
+    cue_number = 1
+    for scene in project.scenes:
+        duration = scene.duration_frames / project.output.fps
+        words = scene.narration.strip().split()
+        chunks = [" ".join(words[index:index + 7]) for index in range(0, len(words), 7)]
+        if chunks:
+            chunk_duration = duration / len(chunks)
+            for index, chunk in enumerate(chunks):
+                start = cursor + index * chunk_duration
+                end = cursor + (index + 1) * chunk_duration
+                rows.extend([
+                    str(cue_number),
+                    f"{_timestamp(start)} --> {_timestamp(end)}",
+                    chunk,
+                    "",
+                ])
+                cue_number += 1
+        cursor += duration
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text("\n".join(rows), encoding="utf-8")
     return destination

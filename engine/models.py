@@ -25,7 +25,7 @@ class VisualLayerSpec(BaseModel):
     height: float = Field(default=100, gt=0, le=300)
     opacity: float = Field(default=1, ge=0, le=1)
     z_index: int = Field(default=1, ge=0, le=100)
-    movement: Literal["static", "drift", "rise", "sway", "slow_push_in"] = "static"
+    movement: Literal["static", "drift", "rise", "sway", "slow_push_in", "cloud_drift", "lightning"] = "static"
     blend_mode: Literal["normal", "screen", "multiply", "overlay", "lighten"] = "screen"
 
 class VisualSpec(BaseModel):
@@ -37,6 +37,14 @@ class VisualSpec(BaseModel):
 
     layers: list[VisualLayerSpec] = Field(default_factory=list)
     composition: Literal["single", "layered"] = "layered"
+    subject: str | None = None
+    environment: str | None = None
+    action: str | None = None
+    mood: str | None = None
+    time_of_day: str | None = None
+    weather: str | None = None
+    supporting_elements: list[str] = Field(default_factory=list)
+    visual_constraints: list[str] = Field(default_factory=list)
 
 class CameraSpec(BaseModel):
     movement: Literal["static", "slow_push_in", "slow_pull_out", "slow_pan"] = "static"

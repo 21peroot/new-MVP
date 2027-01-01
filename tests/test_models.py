@@ -64,3 +64,13 @@ def test_visual_layer_rejects_invalid_opacity_and_dimensions():
     data["scenes"][0]["visual"]["layers"][0]["width"] = 0
     with pytest.raises(ValidationError):
         Project.model_validate(data)
+
+
+def test_visual_layer_accepts_cloud_drift_and_lightning_motion():
+    data = sample()
+    data["scenes"][0]["visual"]["layers"] = [
+        {"media_path": "test-assets/storm-clouds.svg", "movement": "cloud_drift"},
+        {"media_path": "test-assets/lightning-bolt.svg", "movement": "lightning"},
+    ]
+    project = Project.model_validate(data)
+    assert [layer.movement for layer in project.scenes[0].visual.layers] == ["cloud_drift", "lightning"]

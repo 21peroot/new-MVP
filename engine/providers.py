@@ -11,6 +11,30 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
+def _image_dimensions() -> tuple[int, int]:
+    """Return validated 9:16 generation dimensions within common provider limits."""
+    width = int(os.getenv("IMAGE_GENERATION_WIDTH", "576"))
+    height = int(os.getenv("IMAGE_GENERATION_HEIGHT", "1024"))
+    if not (512 <= width <= 2048 and 512 <= height <= 2048):
+        raise ValueError("Image generation dimensions must be between 512 and 2048 pixels")
+    if width % 64 or height % 64:
+        raise ValueError("Image generation dimensions must be multiples of 64")
+    if abs(width / height - 9 / 16) > 0.01:
+        raise ValueError("Image generation dimensions must use a 9:16 aspect ratio")
+    return width, height
+
+
+def _image_suffix(image_bytes: bytes) -> str:
+    """Return a supported image suffix only when the file signature is valid."""
+    if image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if image_bytes.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if image_bytes.startswith(b"RIFF") and len(image_bytes) >= 12 and image_bytes[8:12] == b"WEBP":
+        return ".webp"
+    raise RuntimeError("Provider response is not a recognized PNG, JPEG or WebP image")
+
+
 def _request(url: str, *, method: str = "GET", payload: dict | None = None,
              headers: dict | None = None, timeout: int = 120) -> tuple[dict | bytes, str]:
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -60,8 +84,9 @@ class CloudflareImageProvider:
         model_path = urllib.parse.quote(self.model, safe="@/")
         url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{model_path}"
         steps = max(1, min(8, int(os.getenv("CLOUDFLARE_IMAGE_STEPS", "4"))))
+        width, height = _image_dimensions()
         result, content_type = _request(url, method="POST",
-            payload={"prompt": prompt, "steps": steps},
+            payload={"prompt": prompt, "steps": steps, "width": width, "height": height},
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180)
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,20 +105,57 @@ class CloudflareImageProvider:
                 image_bytes = base64.b64decode(image_value, validate=True)
         else:
             raise RuntimeError("Cloudflare image generation failed")
-        if not image_bytes.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
-            raise RuntimeError("Cloudflare response is not a recognized image file")
-        # Cloudflare FLUX returns JPEG bytes; keep the on-disk extension aligned
-        # with the actual media type so Remotion serves the correct MIME type.
-        if image_bytes.startswith(b"\x89PNG"):
-            suffix = ".png"
-        elif image_bytes.startswith(b"\xff\xd8\xff"):
-            suffix = ".jpg"
-        else:
-            suffix = ".webp"
+        # Match the extension to the actual encoded bytes, not the requested path.
+        suffix = _image_suffix(image_bytes)
         actual_path = output_path if output_path.suffix.lower() == suffix else output_path.with_suffix(suffix)
         actual_path.parent.mkdir(parents=True, exist_ok=True)
         actual_path.write_bytes(image_bytes)
         return actual_path
+
+
+class CloudflareBackgroundRemover:
+    """Optional Bria RMBG 3.0 cutout service for isolated subject/support layers."""
+
+    def __init__(self):
+        self.account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "")
+        self.token = os.getenv("CLOUDFLARE_API_TOKEN", "")
+        self.model = os.getenv("CLOUDFLARE_BACKGROUND_REMOVAL_MODEL", "bria/rmbg-3.0")
+
+    def remove(self, input_path: Path, output_path: Path) -> Path:
+        if not self.account_id or not self.token:
+            raise RuntimeError("Cloudflare credentials are required for background removal")
+        image_bytes = input_path.read_bytes()
+        suffix = _image_suffix(image_bytes)
+        mime = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}[suffix]
+        encoded = base64.b64encode(image_bytes).decode("ascii")
+        model_path = urllib.parse.quote(self.model, safe="@/")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{model_path}"
+        result, _ = _request(
+            url,
+            method="POST",
+            payload={"image": f"data:{mime};base64,{encoded}", "preserve_alpha": True},
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+            timeout=180,
+        )
+        image_value = (result.get("result") or {}).get("image") if isinstance(result, dict) else None
+        if not image_value:
+            raise RuntimeError("Cloudflare background removal returned no cutout image")
+        if isinstance(image_value, str) and image_value.startswith(("https://", "http://")):
+            cutout, content_type = _request(image_value, timeout=120)
+            if not isinstance(cutout, bytes) or not content_type.startswith("image/png"):
+                raise RuntimeError("Cloudflare background removal URL did not return PNG bytes")
+        elif isinstance(image_value, str):
+            try:
+                cutout = base64.b64decode(image_value.removeprefix("data:image/png;base64,"), validate=True)
+            except (ValueError, TypeError) as exc:
+                raise RuntimeError("Cloudflare background removal returned invalid image data") from exc
+        else:
+            raise RuntimeError("Cloudflare background removal returned an unsupported image format")
+        if not cutout.startswith(b"\x89PNG\r\n\x1a\n") or len(cutout) < 26 or cutout[25] not in (4, 6):
+            raise RuntimeError("Cloudflare background removal output is not a transparent PNG cutout")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(cutout)
+        return output_path
 
 
 class AIHordeImageProvider:
@@ -106,9 +168,10 @@ class AIHordeImageProvider:
     def generate(self, prompt: str, output_path: Path) -> Path:
         headers = {"apikey": self.api_key, "Client-Agent": "new-MVP:1.0:github.com/21peroot/new-MVP",
                    "Content-Type": "application/json"}
+        width, height = _image_dimensions()
         submitted, _ = _request(self.base + "/generate/async", method="POST",
-            payload={"prompt": prompt, "params": {"n": 1, "steps": 25, "width": 1024,
-                     "height": 1024, "sampler_name": "k_euler_a"}}, headers=headers, timeout=60)
+            payload={"prompt": prompt, "params": {"n": 1, "steps": 25, "width": width,
+                     "height": height, "sampler_name": "k_euler_a"}}, headers=headers, timeout=60)
         job_id = submitted.get("id") if isinstance(submitted, dict) else None
         if not job_id:
             raise RuntimeError("AI Horde did not return a generation ID")
@@ -129,11 +192,14 @@ class AIHordeImageProvider:
                 if not img_url:
                     raise RuntimeError("AI Horde response did not contain an image URL")
                 image, _ = _request(img_url, timeout=120)
-                if not isinstance(image, bytes) or not image.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
-                    raise RuntimeError("AI Horde download is not a recognized image file")
+                if not isinstance(image, bytes):
+                    raise RuntimeError("AI Horde download did not return image bytes")
+                suffix = _image_suffix(image)
                 output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_bytes(image)
-                return output_path
+                actual_path = output_path if output_path.suffix.lower() == suffix else output_path.with_suffix(suffix)
+                actual_path.parent.mkdir(parents=True, exist_ok=True)
+                actual_path.write_bytes(image)
+                return actual_path
             time.sleep(2)
         queue = ""
         if isinstance(check, dict):

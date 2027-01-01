@@ -167,14 +167,27 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
     from .visual_assets import plan_scene_layers, prompt_digest
 
     router = None
+    background_remover = None
+    cutouts_enabled = os.getenv("CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL", "false").lower() == "true"
     generated_count = 0
-    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "24")))
+    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "42")))
+    raster_tag = (
+        f"Requested raster: {os.getenv('IMAGE_GENERATION_WIDTH', '576')}x"
+        f"{os.getenv('IMAGE_GENERATION_HEIGHT', '1024')} pixels."
+    )
+
+    def raster_prompt(prompt: str) -> str:
+        return f"{prompt}\\n{raster_tag}"
 
     def generate_cached(prompt: str, relative: str) -> str:
         nonlocal router, generated_count
         destination = _public_file(relative)
-        if destination.is_file() and destination.stat().st_size > 1024:
-            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        # Providers may return PNG, JPEG or WebP regardless of the requested suffix.
+        # Check all supported image suffixes so generated assets are actually cached.
+        candidates = [destination.with_suffix(ext) for ext in (".png", ".jpg", ".jpeg", ".webp")]
+        for cached in candidates:
+            if cached.is_file() and cached.stat().st_size > 1024:
+                return cached.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         if generated_count >= max_assets:
             raise RuntimeError(
                 f"Layered AI asset budget reached ({max_assets}); increase MAX_LAYERED_AI_ASSETS explicitly"
@@ -184,6 +197,18 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         generated_count += 1
         generated = router.generate(prompt, destination)
         return generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
+    def remove_background_cached(media_path: str, relative: str) -> str:
+        nonlocal background_remover
+        destination = _public_file(relative)
+        if destination.is_file() and destination.stat().st_size > 1024:
+            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        if background_remover is None:
+            from .providers import CloudflareBackgroundRemover
+            background_remover = CloudflareBackgroundRemover()
+        source = _public_file(media_path)
+        output = background_remover.remove(source, destination)
+        return output.resolve().relative_to((ROOT / "public").resolve()).as_posix()
 
     for scene in item.scenes:
         visual = scene.visual
@@ -207,19 +232,52 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         if visual.mode != "ai":
             continue
 
-        base_prompt = (visual.prompt or visual.brief) + (
-            ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
-            "safe crop margins, coherent environment, no text or watermark."
+        plans = (
+            plan_scene_layers(
+                scene.scene_id,
+                visual.brief,
+                visual.prompt or visual.brief,
+                visual.model_dump(mode="python"),
+            )
+            if visual.composition == "layered" and not visual.layers
+            else []
         )
+        environment_plan = next((plan for plan in plans if plan.role == "environment"), None)
+
         if visual.media_path:
             media = _public_file(visual.media_path)
             if not media.is_file():
                 raise FileNotFoundError(f"Scene {scene.scene_id} media not found: {media}")
-        else:
-            digest = prompt_digest(base_prompt)
+            # A supplied base plate already owns the environment; do not generate
+            # a second, competing environment layer over it.
+            plans = [plan for plan in plans if plan.role != "environment"]
+        elif environment_plan is not None:
+            # In layered mode the environment plate is the base image. The
+            # remaining plans are transparent/isolated motion layers, preventing
+            # duplicated subjects and mismatched full-scene compositions.
+            digest = prompt_digest(raster_prompt(environment_plan.prompt))
             try:
                 visual.media_path = generate_cached(
-                    base_prompt, f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
+                    raster_prompt(environment_plan.prompt),
+                    f"ai/{project_id}-{scene.scene_id}-environment-{digest}.png",
+                )
+                plans = [plan for plan in plans if plan.role != "environment"]
+            except Exception as exc:
+                visual.mode = "procedural"
+                reason = " ".join(str(exc).split())[:500]
+                warnings.append(
+                    f"{scene.scene_id}: environment AI visual fallback to procedural: {reason}"
+                )
+                continue
+        else:
+            base_prompt = (visual.prompt or visual.brief) + (
+                ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
+                "safe crop margins, coherent environment, no text or watermark."
+            )
+            digest = prompt_digest(raster_prompt(base_prompt))
+            try:
+                visual.media_path = generate_cached(
+                    raster_prompt(base_prompt), f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
                 )
             except Exception as exc:
                 visual.mode = "procedural"
@@ -230,20 +288,35 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         if visual.composition != "layered" or visual.layers:
             continue
 
-        plans = plan_scene_layers(scene.scene_id, visual.brief, visual.prompt or visual.brief)
         for plan in plans:
-            digest = prompt_digest(plan.prompt)
+            digest = prompt_digest(raster_prompt(plan.prompt))
             relative = f"ai/{project_id}-{scene.scene_id}-{plan.role}-{digest}.png"
             try:
-                media_path = generate_cached(plan.prompt, relative)
-                visual.layers.append({
+                media_path = generate_cached(raster_prompt(plan.prompt), relative)
+                blend_mode = plan.blend_mode
+                if plan.role == "focal-subject" or plan.role.startswith("support-"):
+                    if cutouts_enabled:
+                        import hashlib
+                        source_bytes = _public_file(media_path).read_bytes()
+                        source_digest = hashlib.sha256(source_bytes).hexdigest()[:12]
+                        cutout_model = os.getenv("CLOUDFLARE_BACKGROUND_REMOVAL_MODEL", "bria/rmbg-3.0")
+                        cutout_digest = prompt_digest(f"{source_digest}:{cutout_model}")
+                        cutout_relative = relative.removesuffix(".png") + f"-{cutout_digest}-cutout.png"
+                        media_path = remove_background_cached(media_path, cutout_relative)
+                        blend_mode = "normal"
+                    else:
+                        # Until a transparent cutout is enabled, use a black-plate
+                        # screen composite instead of covering the base environment.
+                        blend_mode = "screen"
+                from .models import VisualLayerSpec
+                visual.layers.append(VisualLayerSpec.model_validate({
                     "media_path": media_path,
                     "role": plan.role,
                     "x": plan.x, "y": plan.y,
                     "width": plan.width, "height": plan.height,
                     "opacity": plan.opacity, "z_index": plan.z_index,
-                    "movement": plan.movement, "blend_mode": plan.blend_mode,
-                })
+                    "movement": plan.movement, "blend_mode": blend_mode,
+                }))
             except Exception as exc:
                 reason = " ".join(str(exc).split())[:350]
                 warnings.append(f"{scene.scene_id}/{plan.role}: layer skipped: {reason}")
@@ -349,6 +422,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         source_checksum,
         os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"),
         os.getenv("AI_HORDE_MAX_WAIT_SECONDS", "240"),
+        os.getenv("IMAGE_PROVIDER_ORDER", "cloudflare,horde"),
+        os.getenv("CLOUDFLARE_IMAGE_STEPS", "4"),
+        os.getenv("IMAGE_GENERATION_WIDTH", "640"),
+        os.getenv("IMAGE_GENERATION_HEIGHT", "1152"),
+        os.getenv("MAX_LAYERED_AI_ASSETS", "42"),
+        os.getenv("CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL", "false"),
+        os.getenv("CLOUDFLARE_BACKGROUND_REMOVAL_MODEL", "bria/rmbg-3.0"),
         json.dumps(asset_signatures, sort_keys=True),
         json.dumps(media_signatures, sort_keys=True),
     )
@@ -371,7 +451,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
-        os.getenv("GEMINI_TTS_STYLE", ""), item.audio.voice, "audio-fit-v1",
+        (os.getenv("GEMINI_TTS_STYLE") or "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."),
+        item.audio.voice, "audio-fit-v3",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -465,7 +546,10 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             resolved = manifest.get(scene.scene_id, {})
             scene.visual.mode = resolved.get("mode", scene.visual.mode)
             scene.visual.media_path = resolved.get("media_path")
-            scene.visual.layers = resolved.get("layers", [])
+            from .models import VisualLayerSpec
+            scene.visual.layers = [
+                VisualLayerSpec.model_validate(layer) for layer in resolved.get("layers", [])
+            ]
 
         audio_state = state.get_stage(job_id, "audio") or {}
         audio_uri = audio_state.get("output_uri", "")
@@ -510,7 +594,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         subprocess.run([
             "ffmpeg", "-y", "-i", str(output), "-map", "0:v:0", "-map", "0:a:0",
             "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac",
-            "-b:a", "192k", "-movflags", "+faststart", str(normalized),
+            "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(normalized),
         ], check=True, capture_output=True)
         normalized.replace(output)
         expected = item.total_frames / item.output.fps

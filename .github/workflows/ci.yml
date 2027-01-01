@@ -12,12 +12,15 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  group: engine-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
@@ -26,25 +29,25 @@ jobs:
   renderer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
       - run: npm install
       - run: npm run typecheck
   render-smoke:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true) || github.event_name == 'pull_request'
     needs: [python, renderer]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install FFmpeg
         run: |
           sudo apt-get update
@@ -56,6 +59,19 @@ jobs:
           npx remotion browser ensure
       - name: Render 45-second sample and run QC
         run: video-engine render examples/sample-project.json --storage /tmp/video-engine-storage --test-tone-audio
+      - name: Verify procedural scenes have distinct visual compositions
+        shell: bash
+        run: |
+          video="$(find /tmp/video-engine-storage -type f -name 'sample-video.mp4' -print -quit)"
+          test -n "$video"
+          hashes=()
+          for second in 1 7 22 37; do
+            hash="$(ffmpeg -v error -ss "$second" -i "$video" -vf "crop=1080:1050:0:0,scale=32:32:flags=area,format=gray" -frames:v 1 -f rawvideo - | sha256sum | cut -d' ' -f1)"
+            hashes+=("$hash")
+          done
+          unique="$(printf '%s\n' "${hashes[@]}" | sort -u | wc -l)"
+          test "$unique" -ge 4 || { echo "Procedural scene backgrounds are not sufficiently distinct: $unique/4"; exit 1; }
+          echo "Verified $unique distinct procedural scene backgrounds."
       - name: Upload smoke-test video and QC report
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,13 +89,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Install FFmpeg
         run: |
           sudo apt-get update

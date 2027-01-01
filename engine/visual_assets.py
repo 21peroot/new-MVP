@@ -1,12 +1,13 @@
-"""Scene-aware planning for layered AI still assets used by Remotion motion graphics.
+"""Reusable semantic planning for layered cinematic still assets.
 
-The image model creates reusable still layers; Remotion owns timing, camera movement,
-parallax, atmosphere, transitions, and typography. No video-generation API is called here.
+Scene intent controls the composition; keyword presets are optional hints, never a
+closed list of supported story types. Remotion supplies motion and camera language.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -23,62 +24,95 @@ class LayerPlan:
     z_index: int = 3
 
 
-def _scene_kind(scene_id: str, brief: str, prompt: str) -> str:
-    text = f"{scene_id} {brief} {prompt}".lower()
-    groups = (
-        ("dawn", ("judi", "surut", "fajar", "dawn", "sunrise", "tenang", "berlabuh")),
-        ("wave", ("gelombang", "ombak", "wave", "tsunami", "memisahkan")),
-        ("mountain", ("gunung", "mountain", "bukit", "climb", "slope")),
-        ("call", ("panggil", "putra", "son", "calling", "robed", "silhouette")),
-        ("ark", ("bahtera", "kapal", "ark", "sailing", "berlayar")),
-        ("flood", ("banjir", "air bah", "flood", "hujan", "storm")),
-    )
-    for kind, keywords in groups:
-        if any(keyword in text for keyword in keywords):
-            return kind
-    return "general"
+def _clean(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(item).strip() for item in value if str(item).strip())
+    return str(value).strip()
 
 
-def plan_scene_layers(scene_id: str, brief: str, prompt: str) -> list[LayerPlan]:
-    """Return two story-aware overlays; all subjects remain anonymous and reverent."""
-    kind = _scene_kind(scene_id, brief, prompt)
+def plan_scene_layers(
+    scene_id: str,
+    brief: str,
+    prompt: str,
+    intent: dict[str, Any] | None = None,
+) -> list[LayerPlan]:
+    """Build a variable-depth composition from structured scene intent.
+
+    The three-argument API remains compatible. New projects can supply subject,
+    environment, action, mood, time_of_day, weather, supporting_elements and
+    visual_constraints to control the generated layers without adding scene types.
+    """
+    data = intent or {}
+    subject = _clean(data.get("subject")) or brief.strip()
+    environment = _clean(data.get("environment")) or "environment that naturally supports: " + brief
+    action = _clean(data.get("action")) or prompt.strip()
+    mood = _clean(data.get("mood")) or "cinematic, emotionally legible"
+    time_of_day = _clean(data.get("time_of_day"))
+    weather = _clean(data.get("weather"))
+    supports = data.get("supporting_elements") or []
+    constraints = data.get("visual_constraints") or []
+    if isinstance(supports, str):
+        supports = [supports]
+    if isinstance(constraints, str):
+        constraints = [constraints]
+
+    combined = " ".join((scene_id, brief, prompt, subject, _clean(constraints))).lower()
+    if any(term in combined for term in ("nabi nuh", "prophet nuh", "prophet noah")):
+        constraints = list(constraints) + [
+            "depict the prophet only from behind or as an anonymous silhouette",
+            "face must never be visible, including reflections or shadows",
+        ]
+
     common = (
-        "Vertical 9:16 cinematic visual element for a historical documentary, "
-        "isolated against a perfectly pure black background for screen compositing, "
-        "high detail, strong readable silhouette, realistic lighting, no text, no logo, "
-        "no watermark. Keep the complete subject inside frame."
+        "Vertical 9:16 cinematic documentary visual, coherent realistic art direction, "
+        "clear depth separation, physically plausible lighting, no text, no lettering, "
+        "no logo, no watermark. "
+        f"Mood: {mood}. "
+        + (f"Time: {time_of_day}. " if time_of_day else "")
+        + (f"Weather: {weather}. " if weather else "")
+        + ("Constraints: " + "; ".join(map(str, constraints)) + ". " if constraints else "")
     )
-    plans = {
-        "flood": [
-            LayerPlan("storm-lightning", f"Layer asset: branching distant lightning inside dense dramatic storm clouds. {common}", "drift", .72, "screen", 0, 0, 100, 72, 4),
-            LayerPlan("foreground-rain-spray", f"Layer asset: illuminated rain streaks and fine ocean spray, no horizon or landscape. {common}", "rise", .58, "screen", 0, 0, 100, 100, 6),
-        ],
-        "ark": [
-            LayerPlan("ark-subject", f"Layer asset: a majestic ancient wooden ark in three-quarter side view, detailed timber construction, no people, isolated object. {common}", "sway", .96, "screen", 4, 26, 92, 55, 3),
-            LayerPlan("wave-spray", f"Layer asset: bright foamy wave crests and water spray, no boat, no landscape. {common}", "rise", .66, "screen", 0, 52, 100, 48, 5),
-        ],
-        "call": [
-            LayerPlan("robed-back-silhouette", f"Layer asset: a dignified elderly person in modest ancient robes, strictly back view, face fully hidden, anonymous silhouette, no identifiable facial features. {common}", "sway", .9, "screen", 5, 25, 55, 72, 4),
-            LayerPlan("towering-wave-spray", f"Layer asset: immense luminous curling wave crest and sea spray, no people, no vessel. {common}", "rise", .72, "screen", 30, 24, 70, 76, 5),
-        ],
-        "mountain": [
-            LayerPlan("distant-robed-figure", f"Layer asset: tiny anonymous young adult figure in modest ancient robes, strictly seen from behind, climbing silhouette, face not visible. {common}", "drift", .86, "screen", 48, 28, 40, 68, 4),
-            LayerPlan("storm-mist", f"Layer asset: windblown illuminated mist, rain haze and drifting cloud wisps, no subjects. {common}", "drift", .5, "screen", 0, 0, 100, 100, 6),
-        ],
-        "wave": [
-            LayerPlan("wave-crest", f"Layer asset: monumental curling ocean wave crest with detailed foamy texture, no people, no boat. {common}", "sway", .88, "screen", 8, 16, 100, 82, 3),
-            LayerPlan("sea-spray", f"Layer asset: fine bright water droplets, mist and foam spray, no horizon. {common}", "rise", .62, "screen", 0, 0, 100, 100, 6),
-        ],
-        "dawn": [
-            LayerPlan("dawn-rays", f"Layer asset: warm golden dawn rays breaking through layered clouds, no sun disk, no landscape. {common}", "drift", .62, "screen", 0, 0, 100, 80, 4),
-            LayerPlan("morning-mist", f"Layer asset: soft luminous morning mist and delicate floating moisture, no subjects. {common}", "rise", .4, "screen", 0, 20, 100, 80, 6),
-        ],
-        "general": [
-            LayerPlan("story-subject", f"Layer asset: one clear focal object matching this scene: {brief}. Isolated, no extra scenery. {common}", "drift", .9, "screen", 8, 18, 84, 72, 3),
-            LayerPlan("atmospheric-detail", f"Layer asset: cinematic atmospheric particles, mist and subtle light rays suitable for: {brief}. No subjects. {common}", "rise", .48, "screen", 0, 0, 100, 100, 6),
-        ],
-    }
-    return plans[kind]
+    plans: list[LayerPlan] = [
+        LayerPlan(
+            "environment",
+            f"Create a full-bleed environment/background plate filling the entire 9:16 frame: {environment}. Establish location, "
+            f"scale and atmospheric perspective; no dominant foreground subject and no empty margins. {common}",
+            "cloud_drift" if weather else "drift", .9, "normal", 0, 0, 100, 100, 1,
+        ),
+        LayerPlan(
+            "focal-subject",
+            f"Create the single focal subject: {subject}. Depict this story action: {action}. "
+            f"Keep subject visually distinct and fully inside frame. Isolated cutout source on a perfectly uniform pure black background, no cast shadow, no scenery, no gradient. {common}",
+            "sway", .98, "normal", 5, 12, 90, 82, 3,
+        ),
+    ]
+    for index, element in enumerate(supports):
+        description = _clean(element)
+        if not description:
+            continue
+        plans.append(LayerPlan(
+            f"support-{index + 1}",
+            f"Create a supporting story element: {description}. Complement, do not compete "
+            f"with the focal subject. Isolated cutout source on a perfectly uniform pure black background, no cast shadow, no scenery, no gradient. {common}",
+            "drift", .88, "screen", 0, 0, 100, 100, 4 + index,
+        ))
+    plans.extend([
+        LayerPlan(
+            "atmosphere",
+            f"Create isolated atmospheric depth only: volumetric haze, fine particles and subtle "
+            f"light interaction appropriate to {environment} and {mood}; no people or objects, pure black background for screen compositing. {common}",
+            "rise", .42, "screen", 0, 0, 100, 100, 8,
+        ),
+        LayerPlan(
+            "foreground-depth",
+            f"Create a restrained foreground framing layer that reinforces depth in "
+            f"{environment}, with no focal subject and no text. Isolated edge framing on a perfectly uniform pure black background, no gradient. {common}",
+            "drift", .52, "screen", 0, 62, 100, 38, 9,
+        ),
+    ])
+    return plans
 
 
 def prompt_digest(prompt: str) -> str:
