@@ -55,10 +55,16 @@ class AudioCue(BaseModel):
     duration_frames: int | None = Field(default=None, gt=0)
     volume: float = Field(default=0.8, ge=0.0, le=1.0)
 
+class NarrationCue(BaseModel):
+    start_frame: int = Field(ge=0)
+    end_frame: int = Field(gt=0)
+    text: str
+
 class Scene(BaseModel):
     scene_id: str
     duration_frames: int = Field(gt=0)
     narration: str = ""
+    narration_cues: list[NarrationCue] = Field(default_factory=list)
     visual: VisualSpec
     camera: CameraSpec = Field(default_factory=CameraSpec)
     on_screen_text: list[str] = Field(default_factory=list)
