@@ -81,22 +81,25 @@ class AIHordeImageProvider:
             raise RuntimeError("AI Horde did not return a generation ID")
         deadline = time.monotonic() + self.wait_seconds
         while time.monotonic() < deadline:
-            status, _ = _request(f"{self.base}/generate/status/{job_id}", headers=headers, timeout=45)
-            if isinstance(status, dict) and status.get("done"):
-                generations = status.get("generations") or []
+            # The check endpoint is intended for frequent polling; the full status
+            # endpoint is rate-limited and should only be fetched after completion.
+            check, _ = _request(f"{self.base}/generate/check/{job_id}", headers=headers, timeout=45)
+            if isinstance(check, dict) and check.get("faulted"):
+                raise RuntimeError("AI Horde generation failed")
+            if isinstance(check, dict) and check.get("done"):
+                status, _ = _request(f"{self.base}/generate/status/{job_id}", headers=headers, timeout=45)
+                generations = status.get("generations") or [] if isinstance(status, dict) else []
                 if not generations:
                     raise RuntimeError("AI Horde completed without an image")
                 img_url = generations[0].get("img")
                 if not img_url:
                     raise RuntimeError("AI Horde response did not contain an image URL")
-                image, _ = _request(img_url, timeout=120)
-                if not isinstance(image, bytes):
-                    raise RuntimeError("AI Horde image download returned JSON instead of bytes")
+                image, content_type = _request(img_url, timeout=120)
+                if not isinstance(image, bytes) or not image.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
+                    raise RuntimeError("AI Horde download is not a recognized image file")
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 output_path.write_bytes(image)
                 return output_path
-            if isinstance(status, dict) and status.get("faulted"):
-                raise RuntimeError("AI Horde generation failed")
             time.sleep(5)
         raise TimeoutError("AI Horde generation exceeded configured wait limit")
 

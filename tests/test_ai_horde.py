@@ -1,0 +1,23 @@
+from pathlib import Path
+from unittest.mock import patch
+
+from engine.providers import AIHordeImageProvider
+
+
+def test_ai_horde_polls_check_then_fetches_full_status_once(tmp_path, monkeypatch):
+    monkeypatch.setenv("AI_HORDE_API_KEY", "test-key")
+    monkeypatch.setenv("AI_HORDE_MAX_WAIT_SECONDS", "10")
+    image_bytes = b"\x89PNG\r\n\x1a\n" + b"fake-image-data"
+    responses = [
+        ({"id": "job-123"}, "application/json"),
+        ({"done": True, "faulted": False}, "application/json"),
+        ({"generations": [{"img": "https://images.invalid/result.png"}]}, "application/json"),
+        (image_bytes, "image/png"),
+    ]
+    with patch("engine.providers._request", side_effect=responses) as request:
+        output = AIHordeImageProvider().generate("a calm ocean", tmp_path / "ocean.png")
+    assert output.read_bytes() == image_bytes
+    urls = [call.args[0] for call in request.call_args_list]
+    assert urls[1].endswith("/generate/check/job-123")
+    assert urls[2].endswith("/generate/status/job-123")
+    assert urls[3] == "https://images.invalid/result.png"
