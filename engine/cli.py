@@ -333,6 +333,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     for scene in item.scenes:
         if scene.visual.media_path:
             referenced_media.add(scene.visual.media_path)
+        for layer in scene.visual.layers:
+            referenced_media.add(layer.media_path)
         for cue in scene.audio_cues:
             referenced_media.add(cue.media_path)
     if item.audio.music_path:
@@ -356,7 +358,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         cached_manifest = json.loads(visual_manifest.read_text(encoding="utf-8"))
         missing_media = [
             scene_id for scene_id, visual in cached_manifest.items()
-            if visual.get("media_path") and not _public_file(visual["media_path"]).is_file()
+            if (
+                (visual.get("media_path") and not _public_file(visual["media_path"]).is_file())
+                or any(
+                    not _public_file(layer["media_path"]).is_file()
+                    for layer in visual.get("layers", [])
+                )
+            )
         ]
         if missing_media:
             state.set_stage(job_id, "visuals", "FAILED", visual_input,
@@ -392,7 +400,11 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     def make_visuals() -> str:
         warnings.extend(_prepare_visuals(item, item.project_id, storage))
         manifest = {
-            scene.scene_id: {"mode": scene.visual.mode, "media_path": scene.visual.media_path}
+            scene.scene_id: {
+                "mode": scene.visual.mode,
+                "media_path": scene.visual.media_path,
+                "layers": [layer.model_dump(mode="json") for layer in scene.visual.layers],
+            }
             for scene in item.scenes
         }
         write_json(visual_manifest, manifest)
@@ -454,6 +466,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             resolved = manifest.get(scene.scene_id, {})
             scene.visual.mode = resolved.get("mode", scene.visual.mode)
             scene.visual.media_path = resolved.get("media_path")
+            scene.visual.layers = resolved.get("layers", [])
 
         audio_state = state.get_stage(job_id, "audio") or {}
         audio_uri = audio_state.get("output_uri", "")
