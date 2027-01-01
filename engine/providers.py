@@ -82,8 +82,18 @@ class CloudflareImageProvider:
             raise RuntimeError("Cloudflare image generation failed")
         if not image_bytes.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
             raise RuntimeError("Cloudflare response is not a recognized image file")
-        output_path.write_bytes(image_bytes)
-        return output_path
+        # Cloudflare FLUX returns JPEG bytes; keep the on-disk extension aligned
+        # with the actual media type so Remotion serves the correct MIME type.
+        if image_bytes.startswith(b"\\x89PNG"):
+            suffix = ".png"
+        elif image_bytes.startswith(b"\\xff\\xd8\\xff"):
+            suffix = ".jpg"
+        else:
+            suffix = ".webp"
+        actual_path = output_path if output_path.suffix.lower() == suffix else output_path.with_suffix(suffix)
+        actual_path.parent.mkdir(parents=True, exist_ok=True)
+        actual_path.write_bytes(image_bytes)
+        return actual_path
 
 
 class AIHordeImageProvider:
