@@ -22,7 +22,7 @@ def test_cloudflare_uses_current_unified_request_and_accepts_image_bytes(tmp_pat
 
     assert output.read_bytes() == png
     assert seen["url"].endswith("/accounts/account/ai/run/@cf/black-forest-labs/flux-1-schnell")
-    assert seen["payload"] == {"prompt": "vertical test", "steps": 4, "width": 576, "height": 1024}
+    assert seen["payload"] == {"prompt": "vertical test", "steps": 4}
 
 
 def test_runway_request_includes_required_first_frame_position(tmp_path, monkeypatch):
