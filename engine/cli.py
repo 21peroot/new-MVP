@@ -574,6 +574,15 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                     if cached_audio is None:
                         raise RuntimeError(f"Cached/generated narration chunk is invalid: {chunk_path.name}")
                     frames, chunk_samples = cached_audio
+                    start_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    total_samples += chunk_samples
+                    end_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    scene.narration_cues.append(NarrationCue(
+                        start_frame=start_frame,
+                        end_frame=max(start_frame + 1, end_frame),
+                        text=chunk,
+                    ))
+                    combined_frames.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
                 overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
                 scene.duration_frames = max(1, scene_audio_frames + overlap)
