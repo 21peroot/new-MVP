@@ -130,12 +130,20 @@ class CloudflareBackgroundRemover:
         suffix = _image_suffix(image_bytes)
         mime = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}[suffix]
         encoded = base64.b64encode(image_bytes).decode("ascii")
-        model_path = urllib.parse.quote(self.model, safe="@/")
-        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{model_path}"
+        # Bria RMBG 3.0 is routed through Cloudflare's Unified AI Run API.
+        # Unlike model-specific Workers AI routes, this endpoint requires the
+        # model identifier in the JSON body and all model inputs nested in input.
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run"
         result, _ = _request(
             url,
             method="POST",
-            payload={"image": f"data:{mime};base64,{encoded}", "preserve_alpha": True},
+            payload={
+                "model": self.model,
+                "input": {
+                    "image": f"data:{mime};base64,{encoded}",
+                    "preserve_alpha": True,
+                },
+            },
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180,
         )
