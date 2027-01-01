@@ -240,14 +240,14 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({ scene,index,title }) => {
+const SceneVisual: React.FC<{ scene: Scene; index: number; isLast: boolean }> = ({ scene,index,isLast }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
   const movement=scene.camera?.movement??"static";
   const zoom=movement==="slow_push_in"?interpolate(progress,[0,1],[1.025,1.15]):movement==="slow_pull_out"?interpolate(progress,[0,1],[1.15,1.025]):movement==="slow_pan"?1.12:1.045;
   const pan=movement==="slow_pan"?interpolate(progress,[0,1],[-2.5,2.5]):0;
-  const fadeOut=scene.transition_out==="fade"&&index<5?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
+  const fadeOut=scene.transition_out==="fade"&&!isLast?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const sceneOpacity=Math.min(fadeIn,fadeOut);
   const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
@@ -261,7 +261,6 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const stormy=/storm|rain|thunder|lightning|flood|tempest|badai|hujan|kilat|banjir|gelombang/.test(intent);
   const media=scene.visual.media_path;
   const isVideo=!!media&&/\.(mp4|mov|webm|m4v)$/i.test(media);
-  const hasTitle=(scene.on_screen_text??[]).some(line=>line.trim().toLowerCase()===title.trim().toLowerCase());
   return (
     <AbsoluteFill style={{background:"#071522",overflow:"hidden",opacity:sceneOpacity}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
@@ -302,14 +301,14 @@ const BrandWatermark: React.FC = () => (
   </div>
 );
 
-export const VideoComposition: React.FC<Props> = ({scenes,audio,title}) => {
+export const VideoComposition: React.FC<Props> = ({scenes,audio}) => {
   const frame=useCurrentFrame();
   const {durationInFrames}=useVideoConfig();
   const timeline=sceneStartFrames(scenes);
   const sequences=scenes.map((scene,index)=>{
     const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-      <SceneVisual scene={scene} index={index} title={title}/>
+      <SceneVisual scene={scene} index={index} isLast={index===scenes.length-1}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
         durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
         <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
