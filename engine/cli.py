@@ -319,6 +319,15 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 }))
             except Exception as exc:
                 reason = " ".join(str(exc).split())[:350]
+                if cutouts_enabled and (
+                    plan.role == "focal-subject" or plan.role.startswith("support-")
+                ):
+                    # When transparent cutouts are explicitly enabled, silently
+                    # dropping a subject layer would produce a misleadingly
+                    # successful but visually incomplete production render.
+                    raise RuntimeError(
+                        f"{scene.scene_id}/{plan.role}: required background removal failed: {reason}"
+                    ) from exc
                 warnings.append(f"{scene.scene_id}/{plan.role}: layer skipped: {reason}")
     return warnings
 
