@@ -26,6 +26,7 @@ class VisualLayerSpec(BaseModel):
     opacity: float = Field(default=1, ge=0, le=1)
     z_index: int = Field(default=1, ge=0, le=100)
     movement: Literal["static", "drift", "rise", "sway", "slow_push_in"] = "static"
+    blend_mode: Literal["normal", "screen", "multiply", "overlay", "lighten"] = "screen"
 
 class VisualSpec(BaseModel):
     mode: Literal["ai", "asset", "procedural"] = "procedural"
@@ -35,6 +36,7 @@ class VisualSpec(BaseModel):
     media_path: str | None = None
 
     layers: list[VisualLayerSpec] = Field(default_factory=list)
+    composition: Literal["single", "layered"] = "layered"
 
 class CameraSpec(BaseModel):
     movement: Literal["static", "slow_push_in", "slow_pull_out", "slow_pan"] = "static"
