@@ -1,5 +1,6 @@
 import React from "react";
 import { FireStoryArtwork } from "./ApiYangMenjadiDinginArtwork";
+import { CinematicFinish, cinematicCameraTransform } from "./CinematicCamera";
 import {
   AbsoluteFill,
   Audio,
@@ -286,8 +287,7 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
   const movement=scene.camera?.movement??"static";
-  const zoom=movement==="slow_push_in"?interpolate(progress,[0,1],[1.025,1.15]):movement==="slow_pull_out"?interpolate(progress,[0,1],[1.15,1.025]):movement==="slow_pan"?1.12:1.045;
-  const pan=movement==="slow_pan"?interpolate(progress,[0,1],[-2.5,2.5]):0;
+  const cameraTransform=cinematicCameraTransform(movement,frame,duration);
   const fadeOut=scene.transition_out==="fade"&&!isLast?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const sceneOpacity=Math.min(fadeIn,fadeOut);
@@ -305,12 +305,13 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
   return (
     <AbsoluteFill style={{background:"#071522",overflow:"hidden",opacity:sceneOpacity}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
-      <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan+Math.sin(frame/57)*0.32}%,${Math.sin(frame/71)*0.22}%,0) scale(${zoom+Math.sin(frame/83)*0.006})`,transformOrigin:"center center"}}>
+      <AbsoluteFill style={{overflow:"hidden",transform:cameraTransform,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
           : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
+      <CinematicFinish frame={frame} intensity={calm ? 0.72 : 1}/>
       <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 104px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
         {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24,opacity:interpolate(frame,[0,18,Math.min(100,duration-1)],[0,1,1],{extrapolateRight:"clamp"})}}>KISAH QURANI</div>:null}
         {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?62:38,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:14,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
