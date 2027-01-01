@@ -1,7 +1,5 @@
 name: Cloud Render
 on:
-  push:
-    branches: [feat/storm-atmosphere-lightning-proof]
   workflow_dispatch:
     inputs:
       project_file:
