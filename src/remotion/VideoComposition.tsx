@@ -2,6 +2,8 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
+  OffthreadVideo,
   interpolate,
   Sequence,
   staticFile,
@@ -189,7 +191,7 @@ const SceneArtwork: React.FC<{ sceneId: string; frame: number }> = ({ sceneId, f
       </> : null}
       {!dawn ? <Lightning frame={frame} active={!choice || frame%90<45}/> : null}
       {!dawn ? <Rain frame={frame} count={flood?64:arkScene?52:call?38:choice?42:28}/> : null}
-      <rect width="1080" height="1920" fill="url(#mist)" opacity={dawn?.22:.14}/>
+      <rect width="1080" height="1920" fill="url(#mist)" opacity={dawn ? .22 : .14}/>
       <rect width="1080" height="1920" fill="none" stroke="#d8e3e1" strokeOpacity=".12" strokeWidth="18"/>
     </svg>
   );
@@ -211,7 +213,7 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
       const drift=layer.movement==="drift"||layer.movement==="cloud_drift"?Math.sin(frame/(38+index*9)+index)*1.8:0;
       const rise=layer.movement==="rise"?Math.sin(frame/75+index)*1.8:0;
       const pulse=layer.movement==="lightning"?(frame%91<3?interpolate(frame%91,[0,1,2],[.9,.4,.05],{extrapolateRight:"clamp"}):0):1;
-      return <img key={layer.media_path+index} src={staticFile(layer.media_path)} style={{position:"absolute",left:`${layer.x??0}%`,top:`${layer.y??0}%`,
+      return <Img key={layer.media_path+index} src={staticFile(layer.media_path)} style={{position:"absolute",left:`${layer.x??0}%`,top:`${layer.y??0}%`,
         width:`${layer.width??100}%`,height:`${layer.height??100}%`,objectFit:"contain",opacity:(layer.opacity??1)*pulse,zIndex:layer.z_index??index+1,
         mixBlendMode:layer.blend_mode??"screen",transform:`translate3d(${drift}%,${rise}%,0) scale(${layer.movement==="slow_push_in"?1+.08*progress:1})`}}/>;
     })}
@@ -242,7 +244,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
     <AbsoluteFill style={{background:"#071522",overflow:"hidden"}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
       <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan}%,0,0) scale(${zoom})`,transformOrigin:"center center"}}>
-        {media ? (isVideo?<video src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
+        {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
           : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
