@@ -461,7 +461,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
         (os.getenv("GEMINI_TTS_STYLE") or "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."),
-        item.audio.voice, "audio-fit-v3",
+        item.audio.voice, "audio-fit-v4-ambient-score-v1",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -505,7 +505,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             tone_path.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run([
                 "ffmpeg", "-y", "-f", "lavfi", "-i",
-                "sine=frequency=440:duration=" + str(item.total_frames / item.output.fps),
+                "sine=frequency=440:duration=" + str(item.timeline_frames / item.output.fps),
                 "-ar", "24000", "-ac", "1", str(tone_path),
             ], check=True, capture_output=True)
             narration_path_holder["path"] = tone_path
@@ -528,7 +528,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             check=True, capture_output=True, text=True,
         )
         audio_seconds = float(audio_probe.stdout.strip())
-        expected_seconds = item.total_frames / item.output.fps
+        expected_seconds = item.timeline_frames / item.output.fps
         tempo = audio_seconds / expected_seconds
         if tempo < 0.80 or tempo > 1.12:
             raise RuntimeError(
@@ -544,6 +544,15 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             ], check=True, capture_output=True)
             audio_path = fitted_path
         narration_path_holder["path"] = audio_path
+        if item.audio.music_path:
+            music_path = _public_file(item.audio.music_path)
+            if not music_path.is_file():
+                raise FileNotFoundError(f"Music audio file not found: {music_path}")
+        else:
+            from .ambient_score import write_ambient_score
+            music_path = _public_file(f"audio/{item.project_id}-ambient-score.wav")
+            write_ambient_score(music_path, item.timeline_frames / item.output.fps)
+            item.audio.music_path = music_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         return uri(audio_path)
 
     def make_timeline() -> str:
@@ -606,7 +615,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(normalized),
         ], check=True, capture_output=True)
         normalized.replace(output)
-        expected = item.total_frames / item.output.fps
+        expected = item.timeline_frames / item.output.fps
         report = run_qc(output, item.output.width, item.output.height, item.output.fps,
                         expected, audio_required=True)
         report["warnings"] = warnings
