@@ -170,7 +170,8 @@ def test_gemini_tts_router_skips_model_after_429(tmp_path: Path):
     )
     router.synthesize("Halo", "Kore", tmp_path / "out.wav")
     assert calls == ["flash-main", "flash-lite"]
-    assert router.request_counts == {"flash-main": 3, "flash-lite": 1, "legacy": 0}
+    assert router.request_counts == {"flash-main": 1, "flash-lite": 1, "legacy": 0}
+    assert router.disabled_models == {"flash-main"}
 
 
 def test_gemini_tts_router_fails_when_all_model_budgets_are_exhausted(tmp_path: Path):
