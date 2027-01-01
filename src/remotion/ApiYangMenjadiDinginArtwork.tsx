@@ -105,7 +105,6 @@ export const FireStoryArtwork: React.FC<Props> = ({ sceneId, frame }) => {
         </g>)}
         <CrowdFigure x={170} y={1270} frame={frame} index={1} action="carry"/>
         <CrowdFigure x={875} y={1290} frame={frame+17} index={3} action="carry"/>
-        <Flames frame={frame} subdued />
         <path d="M0 1770 Q280 1690 540 1760 T1080 1730" stroke="#ff9b3d" strokeWidth="15" fill="none" opacity=".38"/>
       </> : null}
       {inferno ? <>
@@ -144,7 +143,6 @@ export const FireStoryArtwork: React.FC<Props> = ({ sceneId, frame }) => {
         <path d="M540 0 L390 1540 L700 1540Z" fill="#e8f3d4" opacity=".05"/>
         <ellipse cx="540" cy="1200" rx="420" ry="540" fill="url(#coolGlow)" opacity=".22"/>
       </> : null}
-      {!cool ? <Flames frame={frame} subdued={pyre}/> : null}
       <rect width="1080" height="1920" fill="#05080d" opacity={cool ? .12 : .2}/>
       <rect x="16" y="16" width="1048" height="1888" fill="none" stroke={cool ? "#d7f1ec" : "#f1c18b"} strokeOpacity=".12" strokeWidth="12"/>
     </svg>
