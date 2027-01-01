@@ -26,7 +26,7 @@ Python 3.11+, Node.js 20+, npm, FFmpeg, dan ffprobe.
 ## Mulai cepat
 
 ```bash
-python -m pip install -e ".[dev,tts,cloud]"
+python -m pip install -e ".[dev,cloud]"
 npm install
 video-engine validate examples/sample-project.json
 video-engine prepare examples/sample-project.json
@@ -43,10 +43,10 @@ video-engine render examples/sample-project.json
 6. Review naskah, lalu setujui dengan research packet: `video-engine approve-script storage/scripts/script.json --research-file storage/research/research.json`.
 7. Compile storyboard: `video-engine compile-storyboard storage/scripts/script.json --project-id video-001 --output storage/video-001.json`.
 8. Siapkan visual AI: `video-engine generate-visual "prompt visual" --output public/ai/scene-01.png`, atau gunakan aset yang lisensinya telah disetujui.
-9. Tambahkan path media ke scene JSON. Buat narasi opsional: `video-engine synthesize storage/video-001.json`.
+9. Tambahkan path media ke scene JSON. Buat narasi dengan Gemini TTS: isi `GEMINI_API_KEY` dari Google AI Studio, lalu jalankan `video-engine synthesize storage/video-001.json --output public/audio/narration.wav`.
 10. Jalankan `video-engine prepare storage/video-001.json`, lalu `video-engine render storage/video-001.json`.
 
-## Object storage
+## Gemini TTS\n\nEngine memakai `gemini-3.8-flash-tts` melalui Gemini API Interactions endpoint (`v1beta`). Set `GEMINI_API_KEY` sebagai environment variable lokal atau GitHub Actions Secret. Opsional: `GEMINI_TTS_MODEL`, `GEMINI_TTS_STYLE`, `GEMINI_API_ENDPOINT`. Output default berupa WAV PCM; gunakan path `.wav`. Jangan commit API key.\n\n## Object storage
 
 Install dukungan cloud dengan `pip install -e ".[cloud]"`, lalu isi variabel S3 di environment/secret manager. Upload dan download:
 
@@ -63,7 +63,7 @@ video-engine storage download projects/video-001/renders/video-001.mp4 downloads
 - Storyboard compiler dengan alokasi frame.
 - AI image provider adapter dan visual procedural/asset.
 - Asset catalog, checksum, dan approval lisensi.
-- Edge TTS adapter opsional.
+- Gemini 3.8 Flash TTS melalui Google AI Studio Gemini API (WAV); Edge TTS tetap tersedia sebagai adapter legacy opsional.
 - Subtitle draft per scene.
 - Remotion timeline, camera motion, text overlays, fade/cut.
 - Pipeline state, dependency check, checksum reuse, dan retry.
