@@ -52,7 +52,7 @@ def test_gemini_tts_writes_wav_and_uses_documented_speech_config(tmp_path: Path,
         assert audio.getnframes() == 240
     request = mocked.call_args.args[0]
     assert request.get_header("X-goog-api-key") == "test-key"
-    assert request.full_url.endswith("/models/gemini-3.8-flash-tts:generateContent")
+    assert request.full_url.endswith("/models/gemini-3.8-flash-lite-tts:generateContent")
     payload = json.loads(request.data)
     assert payload["generationConfig"]["responseModalities"] == ["AUDIO"]
     speech_config = payload["generationConfig"]["speechConfig"]
