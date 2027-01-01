@@ -21,6 +21,7 @@ type VisualLayer = {
   opacity?: number;
   z_index?: number;
   movement?: "static" | "drift" | "rise" | "sway" | "slow_push_in";
+  blend_mode?: "normal" | "screen" | "multiply" | "overlay" | "lighten";
 };
 type Scene = {
   scene_id: string;
@@ -83,6 +84,7 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number }> = ({ laye
           style={{ position: "absolute", left: `${layer.x ?? 0}%`, top: `${layer.y ?? 0}%`,
             width: `${layer.width ?? 100}%`, height: `${layer.height ?? 100}%`,
             objectFit: "contain", opacity: layer.opacity ?? 1, zIndex: layer.z_index ?? index + 1,
+            mixBlendMode: layer.blend_mode ?? "screen",
             transform: `translate3d(${drift + sway}%, ${rise}%, 0) scale(${scale})`,
             transformOrigin: "center center" }} />
       );
