@@ -522,12 +522,6 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             from .gemini_tts import GeminiTTSProvider
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
             GeminiTTSProvider().synthesize(narration, item.audio.voice, audio_path)
-        audio_probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
-            check=True, capture_output=True, text=True,
-        )
-        audio_seconds = float(audio_probe.stdout.strip())
         # Preserve the approved narration at its natural speed. The timeline
         # is resized from the measured audio duration in make_timeline().
         narration_path_holder["path"] = audio_path
