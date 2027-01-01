@@ -140,7 +140,7 @@ def generate_presenter(script: str, output: Path = typer.Option(Path("public/ai/
 def validate(project: Path = typer.Argument(..., exists=True, readable=True)):
     """Validate project schema, script approval, and scene timing."""
     item = load_project(project)
-    print(f"[green]Valid[/green] {item.project_id}: {len(item.scenes)} scenes, {item.total_frames} frames ({item.total_frames/item.output.fps:.2f}s)")
+    print(f"[green]Valid[/green] {item.project_id}: {len(item.scenes)} scenes, {item.timeline_frames} effective frames ({item.timeline_frames/item.output.fps:.2f}s)")
 
 @app.command()
 def prepare(project: Path = typer.Argument(..., exists=True, readable=True),
