@@ -101,7 +101,7 @@ class AIHordeImageProvider:
                 img_url = generations[0].get("img")
                 if not img_url:
                     raise RuntimeError("AI Horde response did not contain an image URL")
-                image, content_type = _request(img_url, timeout=120)
+                image, _ = _request(img_url, timeout=120)
                 if not isinstance(image, bytes) or not image.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
                     raise RuntimeError("AI Horde download is not a recognized image file")
                 output_path.parent.mkdir(parents=True, exist_ok=True)
