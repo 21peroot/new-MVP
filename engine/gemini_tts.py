@@ -169,12 +169,13 @@ class GeminiTTSRouter:
             raise ValueError("At least one Gemini TTS model must be configured")
         self.max_requests_per_model = max_requests_per_model
         self.request_counts = {model: 0 for model in self.models}
+        self.disabled_models: set[str] = set()
         self.provider_factory = provider_factory
 
     def synthesize(self, text: str, voice: str, output_path: Path) -> Path:
         last_error: GeminiTTSAPIError | None = None
         for model in self.models:
-            if self.request_counts[model] >= self.max_requests_per_model:
+            if model in self.disabled_models or self.request_counts[model] >= self.max_requests_per_model:
                 continue
             # Count every attempted API request, including requests rejected by quota.
             self.request_counts[model] += 1
@@ -187,7 +188,7 @@ class GeminiTTSRouter:
                 if exc.status_code == 429:
                     # A quota/rate-limit response means this model is unavailable for
                     # the remainder of this render; do not spend more requests on it.
-                    self.request_counts[model] = self.max_requests_per_model
+                    self.disabled_models.add(model)
                 continue
         counts = ", ".join(f"{name}={count}/{self.max_requests_per_model}"
                            for name, count in self.request_counts.items())
