@@ -16,6 +16,17 @@ class OutputSpec(BaseModel):
             raise ValueError("MVP output must use a 9:16 aspect ratio")
         return self
 
+class VisualLayerSpec(BaseModel):
+    media_path: str
+    role: str = "foreground"
+    x: float = Field(default=0, ge=-100, le=100)
+    y: float = Field(default=0, ge=-100, le=100)
+    width: float = Field(default=100, gt=0, le=300)
+    height: float = Field(default=100, gt=0, le=300)
+    opacity: float = Field(default=1, ge=0, le=1)
+    z_index: int = Field(default=1, ge=0, le=100)
+    movement: Literal["static", "drift", "rise", "sway", "slow_push_in"] = "static"
+
 class VisualSpec(BaseModel):
     mode: Literal["ai", "asset", "procedural"] = "procedural"
     brief: str
