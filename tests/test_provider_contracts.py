@@ -124,3 +124,14 @@ def test_heygen_avatar_request_matches_v3_contract(tmp_path, monkeypatch):
     assert payload["voice_id"] == "voice-1"
     assert payload["aspect_ratio"] == "9:16"
     assert calls[0][1]["headers"]["x-api-key"] == "test-token"
+
+def test_cloudflare_keeps_jpeg_extension_for_jpeg_response(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    jpeg = b"\\xff\\xd8\\xff" + b"fake-jpeg-data"
+    with patch("engine.providers._request", return_value=({"success": True, "result": {
+        "image": base64.b64encode(jpeg).decode()
+    }}, "application/json")):
+        output = CloudflareImageProvider().generate("test", tmp_path / "scene.png")
+    assert output.suffix == ".jpg"
+    assert output.read_bytes() == jpeg
