@@ -22,7 +22,7 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
     rows: list[str] = []
     cursor = 0.0
     cue_number = 1
-    for scene in project.scenes:
+    for scene_index, scene in enumerate(project.scenes):
         duration = scene.duration_frames / project.output.fps
         words = scene.narration.strip().split()
         chunks = [" ".join(words[index:index + 7]) for index in range(0, len(words), 7)]
@@ -38,7 +38,8 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
                     "",
                 ])
                 cue_number += 1
-        cursor += duration
+        overlap = 24 / project.output.fps if scene_index < len(project.scenes) - 1 and scene.transition_out == "fade" else 0
+        cursor += duration - overlap
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text("\n".join(rows), encoding="utf-8")
     return destination
