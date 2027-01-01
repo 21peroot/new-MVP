@@ -97,6 +97,38 @@ class Project(BaseModel):
         if self.approval.script != "approved":
             raise ValueError("Script must be approved before production")
         return self
+    def fit_timeline_to_audio(self, audio_seconds: float) -> None:
+        """Resize scene frames to the narration duration without changing audio speed."""
+        if audio_seconds <= 0:
+            raise ValueError("Narration duration must be positive")
+        target_frames = max(1, round(audio_seconds * self.output.fps))
+        overlaps = sum(1 for scene in self.scenes[:-1] if scene.transition_out == "fade")
+        target_scene_frames = target_frames + overlaps * 24
+        original_total = sum(scene.duration_frames for scene in self.scenes)
+        exact = [scene.duration_frames * target_scene_frames / original_total for scene in self.scenes]
+        allocated = [max(1, int(value)) for value in exact]
+        difference = target_scene_frames - sum(allocated)
+        if difference > 0:
+            order = sorted(range(len(exact)), key=lambda index: exact[index] - int(exact[index]), reverse=True)
+            for index in range(difference):
+                allocated[order[index % len(order)]] += 1
+        elif difference < 0:
+            order = sorted(range(len(exact)), key=lambda index: exact[index] - int(exact[index]))
+            remaining = -difference
+            while remaining:
+                changed = False
+                for index in order:
+                    if allocated[index] > 1:
+                        allocated[index] -= 1
+                        remaining -= 1
+                        changed = True
+                        if remaining == 0:
+                            break
+                if not changed:
+                    raise ValueError("Narration is too short to fit the minimum scene durations")
+        for scene, frames in zip(self.scenes, allocated):
+            scene.duration_frames = frames
+
     @property
     def total_frames(self) -> int:
         return sum(scene.duration_frames for scene in self.scenes)
