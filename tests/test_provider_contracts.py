@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from engine.providers import CloudflareImageProvider, KlingVideoProvider, RunwayVideoProvider
+from engine.providers import CloudflareImageProvider, FreeFirstImageRouter, KlingVideoProvider, RunwayVideoProvider
 
 
 def test_cloudflare_uses_current_unified_request_and_accepts_image_bytes(tmp_path, monkeypatch):
@@ -135,3 +135,10 @@ def test_cloudflare_keeps_jpeg_extension_for_jpeg_response(tmp_path, monkeypatch
         output = CloudflareImageProvider().generate("test", tmp_path / "scene.png")
     assert output.suffix == ".jpg"
     assert output.read_bytes() == jpeg
+
+
+def test_image_provider_order_can_isolate_cloudflare(monkeypatch):
+    monkeypatch.setenv("IMAGE_PROVIDER_ORDER", "cloudflare")
+    router = FreeFirstImageRouter()
+    assert len(router.providers) == 1
+    assert isinstance(router.providers[0], CloudflareImageProvider)
