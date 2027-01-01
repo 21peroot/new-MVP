@@ -292,7 +292,7 @@ class GeminiTextProvider:
             "GEMINI_API_ENDPOINT", "https://generativelanguage.googleapis.com/v1beta"
         ).rstrip("/")
 
-    def _json(self, instruction: str, schema_hint: str) -> dict:
+    def _json(self, instruction: str, schema_hint: str, tools: list[dict] | None = None) -> dict:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY is required for text generation")
         prompt = (
@@ -305,8 +305,10 @@ class GeminiTextProvider:
             method="POST",
             payload={
                 "model": self.model,
+                "store": False,
                 "input": [{"type": "user_input", "content": [{"type": "text", "text": prompt}]}],
                 "response_format": {"type": "text", "mime_type": "application/json"},
+                **({"tools": tools} if tools else {}),
             },
             headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
             timeout=240,
@@ -314,11 +316,21 @@ class GeminiTextProvider:
         if not isinstance(result, dict):
             raise RuntimeError("Gemini text API returned an unexpected response")
         raw = result.get("output_text", "")
+        blocks = []
+        grounding_citations = []
+        for step in result.get("steps", []):
+            if step.get("type") == "model_output":
+                blocks.extend(step.get("content", []))
+        for block in blocks:
+            for annotation in block.get("annotations", []) or []:
+                if annotation.get("type") == "url_citation" and annotation.get("url"):
+                    citation = {
+                        "url": annotation["url"],
+                        "title": annotation.get("title", ""),
+                    }
+                    if citation not in grounding_citations:
+                        grounding_citations.append(citation)
         if not raw:
-            blocks = []
-            for step in result.get("steps", []):
-                if step.get("type") == "model_output":
-                    blocks.extend(step.get("content", []))
             raw = "\n".join(
                 block.get("text", "") for block in blocks if block.get("type") == "text"
             )
@@ -335,6 +347,8 @@ class GeminiTextProvider:
             raise RuntimeError("Gemini text API returned invalid JSON") from exc
         if not isinstance(parsed, dict):
             raise RuntimeError("Gemini text API JSON root must be an object")
+        if grounding_citations:
+            parsed["_grounding_citations"] = grounding_citations
         return parsed
 
     def generate_ideas(self, pillar: str, count: int):
@@ -353,22 +367,56 @@ class GeminiTextProvider:
 
     def research(self, topic: str):
         from datetime import datetime, timezone
+        from urllib.parse import urlparse, urlunparse
         from .research import ResearchPacket
+
         data = self._json(
-            f"Susun research draft berbahasa Indonesia tentang: {topic}. Buat 4-8 klaim "
-            "faktual yang relevan. Sertakan sumber nyata yang mungkin dapat diperiksa, "
-            "dengan title, publisher, URL, accessed_at ISO-8601, support_note. Jangan "
-            "mengarang DOI atau URL; jika ragu, masukkan sumber primer yang dikenal dan "
-            "beri catatan bahwa perlu diperiksa. Semua verification_status harus needs_review.",
+            f"Susun research draft berbahasa Indonesia tentang: {topic}. Gunakan Google Search "
+            "untuk mencari sumber primer/otoritatif dan membuat 4-8 klaim faktual. Untuk setiap "
+            "klaim, cantumkan satu atau lebih URL yang benar-benar muncul sebagai kutipan hasil "
+            "Google Search. Jangan membuat URL, DOI, judul, atau penerbit. Setiap claim harus "
+            "memiliki sources. Semua verification_status harus needs_review.",
             '{"topic":"...","claims":[{"claim_id":"claim-001","text":"...",'
             '"verification_status":"needs_review","reviewer_note":"", "sources":['
             '{"title":"...","publisher":"...","url":"https://...",'
             '"accessed_at":"2027-01-01T00:00:00Z","support_note":"..."}]}]}',
+            tools=[{"type": "google_search"}],
         )
+        citations = data.pop("_grounding_citations", [])
+
+        def canonical_url(value: str) -> str:
+            parsed = urlparse(value.strip())
+            return urlunparse((parsed.scheme.lower(), parsed.netloc.lower(),
+                               parsed.path.rstrip("/"), "", parsed.query, ""))
+
+        grounded = {canonical_url(item["url"]): item for item in citations if item.get("url")}
+        if not grounded:
+            raise RuntimeError(
+                "Gemini research returned no Google Search citations; refusing to save ungrounded sources"
+            )
+
+        now = datetime.now(timezone.utc).isoformat()
         for claim in data.get("claims", []):
             claim["verification_status"] = "needs_review"
+            verified_sources = []
             for source in claim.get("sources", []):
-                source.setdefault("accessed_at", datetime.now(timezone.utc).isoformat())
+                match = grounded.get(canonical_url(source.get("url", "")))
+                if not match:
+                    continue
+                source["title"] = source.get("title") or match.get("title") or "Google Search source"
+                source["publisher"] = source.get("publisher") or urlparse(match["url"]).netloc
+                source["url"] = match["url"]
+                source.setdefault("accessed_at", now)
+                source["support_note"] = source.get("support_note") or (
+                    "URL is present in Gemini Google Search grounding; reviewer must verify support for this claim."
+                )
+                verified_sources.append(source)
+            if not verified_sources:
+                raise RuntimeError(
+                    f"Research claim {claim.get('claim_id', '(unknown)')} has no source URL "
+                    "matching Google's grounding citations; refusing to accept fabricated references"
+                )
+            claim["sources"] = verified_sources
         return ResearchPacket.model_validate(data)
 
     def generate_script(self, research, duration: int):
