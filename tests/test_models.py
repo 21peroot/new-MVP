@@ -42,13 +42,15 @@ def test_visual_layers_accept_independent_motion_and_layout():
     data = sample()
     data["scenes"][0]["visual"]["layers"] = [
         {"media_path": "ai/ark-cutout.png", "role": "subject", "x": 8, "y": 24,
-         "width": 84, "height": 58, "opacity": 0.95, "z_index": 3, "movement": "drift"},
+         "width": 84, "height": 58, "opacity": 0.95, "z_index": 3, "movement": "drift", "blend_mode": "screen"},
         {"media_path": "ai/fog-overlay.png", "role": "atmosphere", "width": 120,
          "height": 100, "opacity": 0.4, "z_index": 5, "movement": "rise"},
     ]
     project = Project.model_validate(data)
     assert project.scenes[0].visual.layers[0].movement == "drift"
     assert project.scenes[0].visual.layers[1].z_index == 5
+    assert project.scenes[0].visual.composition == "layered"
+    assert project.scenes[0].visual.layers[0].blend_mode == "screen"
 
 
 def test_visual_layer_rejects_invalid_opacity_and_dimensions():
