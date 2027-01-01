@@ -24,8 +24,8 @@ const Wall: React.FC<{frame:number;fixed:boolean;repair?:boolean}> = ({frame,fix
    const gap=repair&&frame<110&&r===2&&c===2?Math.sin(frame/5)*13:0;
    return <g key={r+"-"+c} transform={`translate(${gap} 0)`}><path d={`M${x} ${y} l145 0 0 78 -145 0Z`} fill={["#74614b","#887258","#665744"][((r+c)%3)]} stroke="#382f29" strokeWidth="7"/><path d={`M${x+12} ${y+12} l105 0`} stroke="#c1a27b" strokeWidth="4" opacity=".25"/></g>;
   })) }
-  <path d="M420 950 l-15 115 24 45 -18 110" stroke="#251f1b" strokeWidth="7" fill="none" opacity={fixed?.12:.8}/>
-  <path d="M700 1130 l-24 75 18 58 -20 90" stroke="#241e1a" strokeWidth="6" fill="none" opacity={fixed?.1:.75}/>
+  <path d="M420 950 l-15 115 24 45 -18 110" stroke="#251f1b" strokeWidth="7" fill="none" opacity={fixed ? .12 : .8}/>
+  <path d="M700 1130 l-24 75 18 58 -20 90" stroke="#241e1a" strokeWidth="6" fill="none" opacity={fixed ? .1 : .75}/>
  </g>;
 };
 
@@ -45,7 +45,7 @@ export const WallStoryArtwork: React.FC<Props> = ({sceneId,frame}) => {
   <radialGradient id="wallLight"><stop stopColor="#f4d8a5" stopOpacity=".65"/><stop offset="1" stopColor="#e7c18d" stopOpacity="0"/></radialGradient>
  </defs>
  <rect width="1080" height="1920" fill="url(#wallSky)"/>
- <circle cx={ending?760:850} cy={ending?430:650} r="330" fill="url(#wallLight)" opacity={ending?.9:.42}/>
+ <circle cx={ending?760:850} cy={ending?430:650} r="330" fill="url(#wallLight)" opacity={ending ? .9 : .42}/>
  <path d="M0 800 L130 680 250 790 390 650 520 810 690 670 850 790 1080 650 1080 1450 0 1450Z" fill="#2e3332" opacity=".48"/>
  <path d="M0 1460 Q260 1380 520 1450 T1080 1400 L1080 1920 0 1920Z" fill="url(#wallGround)"/>
  {town?<g>
