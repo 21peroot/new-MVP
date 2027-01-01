@@ -30,6 +30,7 @@ type Scene = {
   scene_id: string;
   duration_frames: number;
   narration?: string;
+  narration_cues?: { start_frame: number; end_frame: number; text: string }[];
   visual: {
     mode: "ai" | "asset" | "procedural";
     brief: string;
@@ -292,12 +293,18 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
   const fadeOut=scene.transition_out==="fade"&&!isLast?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   const sceneOpacity=Math.min(fadeIn,fadeOut);
-  const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
-  const chunks:string[]=[];
-  for(let i=0;i<words.length;i+=7) chunks.push(words.slice(i,i+7).join(" "));
-  const captionIndex=chunks.length?Math.min(chunks.length-1,Math.floor(progress*chunks.length)):-1;
-  const caption=captionIndex>=0?chunks[captionIndex]:"";
-  const localProgress=chunks.length?progress*chunks.length-captionIndex:0;
+  const words=(scene.narration??"").trim().split(/\\s+/).filter(Boolean);
+  const fallbackChunks:string[]=[];
+  for(let i=0;i<words.length;i+=7) fallbackChunks.push(words.slice(i,i+7).join(" "));
+  const alignedCues=scene.narration_cues??[];
+  const captionCue=alignedCues.length
+    ? alignedCues.find(cue=>frame>=cue.start_frame&&frame<cue.end_frame)
+    : undefined;
+  const captionIndex=fallbackChunks.length?Math.min(fallbackChunks.length-1,Math.floor(progress*fallbackChunks.length)):-1;
+  const caption=captionCue?.text??(alignedCues.length?"":captionIndex>=0?fallbackChunks[captionIndex]:"");
+  const localProgress=captionCue
+    ? (frame-captionCue.start_frame)/Math.max(1,captionCue.end_frame-captionCue.start_frame)
+    : fallbackChunks.length?progress*fallbackChunks.length-captionIndex:0;
   const intent=`${scene.visual.brief} ${scene.visual.mood??""} ${scene.visual.weather??""}`.toLowerCase();
   const calm=/calm|peaceful|serene|quiet|dawn|sunrise|tenang|damai|fajar|teduh/.test(intent);
   const stormy=/storm|rain|thunder|lightning|flood|tempest|badai|hujan|kilat|banjir|gelombang/.test(intent);
