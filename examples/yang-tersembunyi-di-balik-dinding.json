@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0",
+  "project_id": "yang-tersembunyi-di-balik-dinding",
+  "title": "Yang Tersembunyi di Balik Dinding",
+  "language": "id-ID",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_target_seconds": 45
+  },
+  "scenes": [
+    {
+      "scene_id": "scene-01-kota-menolak",
+      "duration_frames": 210,
+      "narration": "Dalam perjalanan, Musa dan Khidr tiba di sebuah negeri. Mereka meminta jamuan, tetapi penduduknya menolak menerima keduanya.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Kota kuno berbatu menjelang senja, dua musafir anonim berjalan melewati pintu kota yang tertutup",
+        "subject": "dua sosok berjubah dari belakang",
+        "environment": "gang kota batu kuno, rumah bata, pintu kayu, pasar sepi",
+        "action": "dua musafir melangkah perlahan; satu penduduk menutup pintu dan warga menjauh",
+        "mood": "sunyi, asing, misterius",
+        "time_of_day": "senja",
+        "weather": "debu tipis tertiup angin",
+        "supporting_elements": [
+          "kain jendela bergerak",
+          "lentera redup",
+          "debu melayang"
+        ],
+        "visual_constraints": [
+          "Musa dan Khidr hanya siluet anonim dari belakang, tanpa wajah",
+          "tanpa dialog rekaan atau detail historis yang dipastikan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "KOTA YANG MENOLAK"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-02-dinding-miring",
+      "duration_frames": 210,
+      "narration": "Di kota itu, mereka menemukan sebuah dinding yang hampir roboh. Batu-batunya retak dan susunannya mulai miring.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Dinding batu tua tinggi miring dengan retakan, lorong sempit kota kuno",
+        "subject": "dinding batu hampir runtuh",
+        "environment": "lorong kota batu dengan tanah berdebu dan rumah tua",
+        "action": "retakan merambat halus; serpihan kecil jatuh; dua musafir berhenti dan menoleh ke dinding",
+        "mood": "tegang, penuh tanda tanya",
+        "time_of_day": "senja",
+        "weather": "angin berdebu",
+        "supporting_elements": [
+          "batu lepas di tanah",
+          "bayangan panjang",
+          "debu di sela batu"
+        ],
+        "visual_constraints": [
+          "hindari runtuhan besar yang tidak disebutkan dalam ayat",
+          "karakter hanya tampak dari belakang"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [
+        "DINDING YANG HAMPIR ROBOH"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-03-memperbaiki-dinding",
+      "duration_frames": 240,
+      "narration": "Khidr kemudian menegakkan dan memperbaiki dinding itu. Ia menyusun kembali batu-batunya hingga dinding berdiri kokoh.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Aksi nyata memperbaiki dinding batu kuno, Khidr anonim dari belakang mengangkat dan memasang batu",
+        "subject": "sosok berjubah memperbaiki dinding batu",
+        "environment": "lorong batu dengan tumpukan batu dan debu",
+        "action": "Khidr membungkuk mengambil batu, mengangkat, memasang ke celah, menekan dan merapikan susunan; dinding perlahan tegak",
+        "mood": "fokus, tak terduga, khidmat",
+        "time_of_day": "senja",
+        "weather": "debu halus",
+        "supporting_elements": [
+          "batu tersusun kembali",
+          "serpihan jatuh",
+          "cahaya menyentuh permukaan batu"
+        ],
+        "visual_constraints": [
+          "Khidr hanya dari belakang atau siluet tanpa wajah",
+          "gerakan tangan dan batu harus jelas terbaca"
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "DINDING ITU DITEGAKKAN"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-04-pertanyaan-musa",
+      "duration_frames": 210,
+      "narration": "Musa mempertanyakan tindakan itu. Mengapa Khidr tidak meminta upah atas pekerjaan yang telah dilakukannya?",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Dua musafir berdiri di depan dinding yang telah diperbaiki, Musa mengangkat tangan bertanya",
+        "subject": "dua sosok berjubah anonim",
+        "environment": "lorong batu kuno dan dinding yang kini tegak",
+        "action": "Musa menghadap Khidr dan mengangkat satu tangan dalam gestur bertanya; Khidr berhenti dan menoleh sedikit tanpa memperlihatkan wajah",
+        "mood": "hening, reflektif",
+        "time_of_day": "senja",
+        "weather": "angin lembut",
+        "supporting_elements": [
+          "debu turun perlahan",
+          "cahaya senja pada dinding"
+        ],
+        "visual_constraints": [
+          "kedua tokoh tidak boleh menampilkan wajah, profil, pantulan atau bayangan wajah"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [
+        "MENGAPA TANPA MEMINTA UPAH?"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-05-rahasia-di-balik-dinding",
+      "duration_frames": 240,
+      "narration": "Khidr menjelaskan, dinding itu milik dua anak yatim. Di bawahnya tersimpan harta milik mereka, dan ayah mereka adalah orang saleh.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Visual penjelasan simbolis dinding berdiri dengan potongan tanah di bawah fondasi memperlihatkan ruang tersembunyi tanpa bentuk harta spesifik",
+        "subject": "dinding kokoh dan rongga tersembunyi di bawah fondasi",
+        "environment": "tanah berlapis di bawah dinding batu, dua musafir sebagai siluet jauh",
+        "action": "kamera bergerak turun menembus lapisan tanah; fondasi terlihat dan sebuah ruang tersembunyi disingkap secara simbolis; cahaya lembut menyorot area tertutup",
+        "mood": "misterius, penuh makna, hangat",
+        "time_of_day": "cahaya senja keemasan",
+        "weather": "partikel debu lembut",
+        "supporting_elements": [
+          "akar pohon tua",
+          "lapisan tanah",
+          "cahaya tipis di rongga"
+        ],
+        "visual_constraints": [
+          "jangan menggambarkan bentuk atau jenis harta yang tidak dijelaskan ayat",
+          "dua anak yatim tidak perlu diperlihatkan",
+          "tanpa simbol gaib atau klaim tambahan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "ADA AMANAH YANG TERJAGA"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-06-rahmat-dan-hikmah",
+      "duration_frames": 240,
+      "narration": "Allah menghendaki keduanya tumbuh dewasa lalu mengeluarkan simpanannya. Semua itu adalah rahmat dari Tuhanmu. Khidr menegaskan, ia tidak melakukannya atas kemauannya sendiri.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Dinding batu tegak saat fajar, dua anak yatim anonim terlihat dari belakang mendekati tempat itu di masa depan secara simbolis",
+        "subject": "dinding kokoh dan dua siluet anak dari belakang",
+        "environment": "lorong batu yang kini tenang dengan cahaya pagi",
+        "action": "dua siluet anak berjalan mendekat dan berhenti di dekat dinding; cahaya pagi menyebar dan debu perlahan mengendap",
+        "mood": "damai, menyentuh, penuh hikmah",
+        "time_of_day": "fajar",
+        "weather": "udara jernih dan kabut tipis",
+        "supporting_elements": [
+          "sinar keemasan",
+          "daun kecil bergerak",
+          "dinding berdiri kokoh"
+        ],
+        "visual_constraints": [
+          "anak-anak hanya siluet anonim dari belakang",
+          "tidak menampilkan wajah atau bentuk harta",
+          "penutup khidmat tanpa adegan tambahan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "SEMUA ATAS RAHMAT ALLAH",
+        "QS. AL-KAHFI: 77–82"
+      ],
+      "transition_out": "cut",
+      "audio_cues": []
+    }
+  ],
+  "audio": {
+    "narration_path": null,
+    "music_path": null,
+    "voice": "Kore"
+  },
+  "approval": {
+    "script": "approved",
+    "final": "pending"
+  }
+}
