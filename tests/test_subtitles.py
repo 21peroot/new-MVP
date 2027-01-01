@@ -62,3 +62,27 @@ def test_subtitle_timeline_accounts_for_fade_overlaps(tmp_path):
     output = create_scene_subtitles(project, tmp_path / "story.srt")
     content = output.read_text(encoding="utf-8")
     assert "00:00:03,200 --> 00:00:07,200" in content
+
+
+
+def test_audio_aligned_narration_cues_drive_srt_timecodes(tmp_path: Path):
+    project = Project.model_validate({
+        "project_id": "subtitle-audio-aligned",
+        "title": "Audio aligned",
+        "approval": {"script": "approved"},
+        "scenes": [{
+            "scene_id": "a",
+            "duration_frames": 150,
+            "narration": "Kalimat pertama berlanjut kalimat kedua",
+            "narration_cues": [
+                {"start_frame": 0, "end_frame": 36, "text": "Kalimat pertama"},
+                {"start_frame": 36, "end_frame": 150, "text": "berlanjut kalimat kedua"},
+            ],
+            "visual": {"brief": "x"},
+        }],
+    })
+    content = create_scene_subtitles(project, tmp_path / "aligned.srt").read_text(encoding="utf-8")
+    assert "00:00:00,000 --> 00:00:01,200" in content
+    assert "Kalimat pertama" in content
+    assert "00:00:01,200 --> 00:00:05,000" in content
+    assert "berlanjut kalimat kedua" in content
