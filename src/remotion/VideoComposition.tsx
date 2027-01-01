@@ -47,8 +47,20 @@ type Props = {
   audio?: { narration_path?: string | null; music_path?: string | null };
 };
 
+const TRANSITION_FRAMES = 24;
+const sceneStartFrames = (scenes: Scene[]) => {
+  const starts: number[] = [];
+  let cursor = 0;
+  scenes.forEach((scene, index) => {
+    starts.push(cursor);
+    const overlapsNext = index < scenes.length - 1 && scene.transition_out === "fade";
+    cursor += scene.duration_frames - (overlapsNext ? TRANSITION_FRAMES : 0);
+  });
+  return { starts, duration: cursor };
+};
+
 export const calculateMetadata = ({ props }: { props: Props }) => ({
-  durationInFrames: Math.max(1, props.scenes.reduce((sum, scene) => sum + scene.duration_frames, 0)),
+  durationInFrames: Math.max(1, sceneStartFrames(props.scenes).duration),
 });
 
 const Sky: React.FC<{ frame: number; dawn?: boolean }> = ({ frame, dawn }) => (
@@ -85,11 +97,19 @@ const Rain: React.FC<{ frame: number; count?: number }> = ({ frame, count = 46 }
 const Water: React.FC<{ frame: number; calm?: boolean }> = ({ frame, calm }) => (
   <g>
     <path d="M-30 990 Q130 920 270 990 T570 990 T870 990 T1140 990 L1140 1980 L-30 1980Z" fill={calm ? "#31566a" : "#102f43"}/>
-    {[0,1,2,3,4].map((i) => <path key={i}
-      d={`M-100 ${1120+i*145} Q70 ${1050+i*145} 230 ${1120+i*145} T560 ${1120+i*145} T900 ${1120+i*145} T1200 ${1120+i*145}`}
-      fill="none" stroke={calm ? "#9bb9b9" : "#6b9bac"} strokeWidth={i===0?10:5} opacity={.13+i*.035}
-      transform={`translate(${Math.sin(frame/35+i)*42} ${Math.cos(frame/48+i)*12})`}/>)}
-    <path d="M-20 1040 Q140 900 280 1040 T560 1040 T840 1040 T1120 1040" fill="none" stroke="#b4d4dc" strokeWidth="13" opacity=".14"/>
+    {[0,1,2,3,4,5,6].map((i) => {
+      const speed = calm ? 0.7 + i * 0.08 : 1.8 + i * 0.32;
+      const travel = (frame * speed * (i % 2 ? 1 : -1)) % 520;
+      const bob = Math.sin(frame / (13 + i * 2) + i) * (calm ? 5 : 13);
+      return <g key={i} transform={`translate(${travel - 260} ${bob})`}>
+        <path d={`M-120 ${1120+i*125} Q40 ${1035+i*125} 190 ${1120+i*125} T500 ${1120+i*125} T810 ${1120+i*125} T1120 ${1120+i*125} T1430 ${1120+i*125}`}
+          fill="none" stroke={calm ? "#a9c9ca" : "#83b4c4"} strokeWidth={i===0?11:5} opacity={.2+i*.025} strokeLinecap="round"/>
+        <path d={`M-100 ${1145+i*125} Q70 ${1090+i*125} 240 ${1145+i*125} T580 ${1145+i*125} T920 ${1145+i*125} T1260 ${1145+i*125}`}
+          fill="none" stroke="#d3e7e8" strokeWidth="3" opacity=".12"/>
+      </g>;
+    })}
+    <path d="M-20 1040 Q140 900 280 1040 T560 1040 T840 1040 T1120 1040" fill="none" stroke="#b4d4dc" strokeWidth="13" opacity=".2"
+      transform={`translate(${Math.sin(frame/17)*26} ${Math.cos(frame/23)*12})`}/>
   </g>
 );
 
@@ -227,7 +247,9 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const movement=scene.camera?.movement??"static";
   const zoom=movement==="slow_push_in"?interpolate(progress,[0,1],[1.025,1.15]):movement==="slow_pull_out"?interpolate(progress,[0,1],[1.15,1.025]):movement==="slow_pan"?1.12:1.045;
   const pan=movement==="slow_pan"?interpolate(progress,[0,1],[-2.5,2.5]):0;
-  const fade=scene.transition_out==="fade"?interpolate(frame,[Math.max(0,duration-22),duration],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):0;
+  const fadeOut=scene.transition_out==="fade"&&index<5?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
+  const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
+  const sceneOpacity=Math.min(fadeIn,fadeOut);
   const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
   const chunks:string[]=[];
   for(let i=0;i<words.length;i+=7) chunks.push(words.slice(i,i+7).join(" "));
@@ -241,17 +263,16 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
   const isVideo=!!media&&/\.(mp4|mov|webm|m4v)$/i.test(media);
   const hasTitle=(scene.on_screen_text??[]).some(line=>line.trim().toLowerCase()===title.trim().toLowerCase());
   return (
-    <AbsoluteFill style={{background:"#071522",overflow:"hidden"}}>
+    <AbsoluteFill style={{background:"#071522",overflow:"hidden",opacity:sceneOpacity}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
-      <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan}%,0,0) scale(${zoom})`,transformOrigin:"center center"}}>
+      <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan+Math.sin(frame/57)*0.32}%,${Math.sin(frame/71)*0.22}%,0) scale(${zoom+Math.sin(frame/83)*0.006})`,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
           : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
       <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 104px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
-        <div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24}}>KISAH QURANI  /  {String(index+1).padStart(2,"0")}</div>
-        {index===0&&!hasTitle?<div style={{fontFamily:"Georgia,serif",fontSize:27,letterSpacing:3,color:"#d7c39b",marginBottom:18}}>{title.toUpperCase()}</div>:null}
+        {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24,opacity:interpolate(frame,[0,18,Math.min(100,duration-1)],[0,1,1],{extrapolateRight:"clamp"})}}>KISAH QURANI</div>:null}
         {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?62:38,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:14,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
         {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
           textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:interpolate(localProgress,[0,.12,.9,1],[0,1,1,0.94],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}),transform:`translateY(${interpolate(localProgress,[0,.16],[18,0],{extrapolateRight:"clamp"})}px)`}}>
@@ -261,7 +282,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; title: string }> = ({
         <div style={{height:3,width:"100%",marginTop:30,background:"rgba(255,255,255,.2)"}}><div style={{height:3,width:`${progress*100}%`,background:"#c6a878"}}/></div>
         <div style={{fontFamily:"Arial,sans-serif",fontSize:16,letterSpacing:4,color:"rgba(255,255,255,.5)",marginTop:17}}>SURAH HUD  •  40—44</div>
       </AbsoluteFill>
-      {fade>0?<AbsoluteFill style={{background:"#030914",opacity:fade}}/>:null}
+      
     </AbsoluteFill>
   );
 };
@@ -284,9 +305,9 @@ const BrandWatermark: React.FC = () => (
 export const VideoComposition: React.FC<Props> = ({scenes,audio,title}) => {
   const frame=useCurrentFrame();
   const {durationInFrames}=useVideoConfig();
-  let offset=0;
+  const timeline=sceneStartFrames(scenes);
   const sequences=scenes.map((scene,index)=>{
-    const from=offset; offset+=scene.duration_frames;
+    const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
       <SceneVisual scene={scene} index={index} title={title}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
