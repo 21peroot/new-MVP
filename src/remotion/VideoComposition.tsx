@@ -113,8 +113,14 @@ const Water: React.FC<{ frame: number; calm?: boolean }> = ({ frame, calm }) => 
   </g>
 );
 
-const Ark: React.FC<{ frame: number; x?: number; y?: number; scale?: number }> = ({ frame, x=540, y=1010, scale=1 }) => (
-  <g transform={`translate(${x} ${y + Math.sin(frame/34)*8}) scale(${scale})`}>
+const Ark: React.FC<{ frame: number; x?: number; y?: number; scale?: number; sailing?: boolean }> = ({ frame, x=540, y=1010, scale=1, sailing=true }) => {
+  // Forward travel is deliberately visible, with independent pitch and roll from the sea.
+  const travel = sailing ? Math.sin(frame / 92) * 24 + (frame / 264) * 54 : Math.sin(frame / 70) * 9;
+  const bob = Math.sin(frame / 11) * (sailing ? 13 : 4);
+  const roll = Math.sin(frame / 19) * (sailing ? 2.2 : 0.6);
+  const pitch = Math.sin(frame / 27) * (sailing ? 1.5 : 0.4);
+  return (
+  <g transform={`translate(${x + travel} ${y + bob}) rotate(${roll}) scale(${scale})`}>
     <path d="M-330 15 Q-280 150 -180 175 L220 175 Q305 145 350 15 L260 55 L-250 55Z" fill="#38251d" stroke="#9c7651" strokeWidth="12"/>
     <path d="M-270 60 L-220 -65 L200 -65 L270 60Z" fill="#64452f" stroke="#b18a5c" strokeWidth="12"/>
     <path d="M-190 -65 L-145 -150 L145 -150 L190 -65Z" fill="#493326" stroke="#9b7651" strokeWidth="10"/>
@@ -123,8 +129,13 @@ const Ark: React.FC<{ frame: number; x?: number; y?: number; scale?: number }> =
     <path d="M-320 18 Q0 95 330 18" fill="none" stroke="#d2ae7a" strokeWidth="7" opacity=".7"/>
     <path d="M0 -225 L0 -380" stroke="#8c7053" strokeWidth="10"/>
     <path d="M0 -360 L145 -275 L0 -275Z" fill="#927452" opacity=".55"/>
+    <path d="M-350 185 Q-250 205 -160 190 T40 190 T250 190 T370 180" fill="none" stroke="#d8edf0" strokeWidth="8" opacity=".48"
+      transform={`translate(${-travel * .7} ${Math.sin(frame / 8) * 5})`}/>
+    <path d="M-270 215 Q-190 230 -110 216 T50 216 T210 216" fill="none" stroke="#b6d9df" strokeWidth="5" opacity=".28"
+      transform={`translate(${-travel} 0)`}/>
   </g>
-);
+  );
+};
 
 const Mountain: React.FC<{ frame: number; dawn?: boolean }> = ({ frame, dawn }) => (
   <g>
@@ -136,14 +147,39 @@ const Mountain: React.FC<{ frame: number; dawn?: boolean }> = ({ frame, dawn }) 
   </g>
 );
 
-const BackFigure: React.FC<{ x: number; y: number; scale?: number }> = ({ x,y,scale=1 }) => (
-  <g transform={`translate(${x} ${y}) scale(${scale})`}>
+type FigureAction = "still" | "calling" | "climbing";
+const BackFigure: React.FC<{ x: number; y: number; scale?: number; frame?: number; action?: FigureAction }> =
+  ({ x,y,scale=1,frame=0,action="still" }) => {
+  const wave = action === "calling";
+  const climb = action === "climbing";
+  const gesture = wave ? Math.sin(frame / 5.5) * 13 : climb ? Math.sin(frame / 7) * 18 : 0;
+  const bodyBob = climb ? Math.abs(Math.sin(frame / 8)) * 5 : Math.sin(frame / 18) * 1.5;
+  const step = climb ? Math.sin(frame / 7) * 8 : 0;
+  return (
+  <g transform={`translate(${x} ${y + bodyBob}) scale(${scale})`}>
     <ellipse cx="0" cy="8" rx="42" ry="18" fill="#02080d" opacity=".45"/>
-    <path d="M-22 -70 Q-34 -32 -42 10 L-54 118 Q0 145 54 118 L42 10 Q34 -32 22 -70Z" fill="#171a1a" stroke="#927e62" strokeWidth="5"/>
-    <path d="M-24 -78 Q-30 -124 0 -132 Q30 -124 24 -78 L35 -42 Q0 -20 -35 -42Z" fill="#242321" stroke="#a18b6c" strokeWidth="5"/>
-    <path d="M-28 -55 Q0 -28 28 -55" fill="none" stroke="#b19a77" strokeWidth="4" opacity=".55"/>
+    <g transform={`translate(0 ${climb ? -Math.max(0, frame / 264) * 28 : 0})`}>
+      <path d="M-22 -70 Q-34 -32 -42 10 L-54 118 Q0 145 54 118 L42 10 Q34 -32 22 -70Z" fill="#171a1a" stroke="#927e62" strokeWidth="5"/>
+      <path d="M-24 -78 Q-30 -124 0 -132 Q30 -124 24 -78 L35 -42 Q0 -20 -35 -42Z" fill="#242321" stroke="#a18b6c" strokeWidth="5"/>
+      <path d="M-28 -55 Q0 -28 28 -55" fill="none" stroke="#b19a77" strokeWidth="4" opacity=".55"/>
+      {wave ? <>
+        <path d="M27 -48 Q54 -58 65 -25" fill="none" stroke="#927e62" strokeWidth="13" strokeLinecap="round"/>
+        <g transform={`rotate(${gesture} 65 -25)`}>
+          <path d="M65 -25 Q83 -64 92 -100" fill="none" stroke="#927e62" strokeWidth="14" strokeLinecap="round"/>
+          <path d="M92 -100 l-10 -18 M92 -100 l4 -22 M92 -100 l17 -14" fill="none" stroke="#b49a75" strokeWidth="7" strokeLinecap="round"/>
+        </g>
+      </> : <>
+        <path d={`M-27 -42 Q-55 -8 ${-62 + step} 35`} fill="none" stroke="#927e62" strokeWidth="14" strokeLinecap="round"/>
+        <path d={`M27 -42 Q52 -4 ${58 - step} 30`} fill="none" stroke="#927e62" strokeWidth="14" strokeLinecap="round"/>
+      </>}
+      {climb ? <g opacity=".9">
+        <path d={`M-22 112 L${-28 + step} 160`} stroke="#171a1a" strokeWidth="18" strokeLinecap="round"/>
+        <path d={`M22 112 L${28 - step} 158`} stroke="#171a1a" strokeWidth="18" strokeLinecap="round"/>
+      </g> : null}
+    </g>
   </g>
-);
+  );
+};
 
 const SceneArtwork: React.FC<{ sceneId: string; frame: number }> = ({ sceneId, frame }) => {
   const flood = sceneId.includes("banjir");
@@ -181,15 +217,15 @@ const SceneArtwork: React.FC<{ sceneId: string; frame: number }> = ({ sceneId, f
         <Mountain frame={frame}/>
         <Ark frame={frame} x={190} y={1180} scale={.7}/>
         <path d="M350 1350 Q500 1130 680 1260 T1120 1120" fill="none" stroke="#7ea7b7" strokeWidth="12" opacity=".38"/>
-        <BackFigure x={280} y={1015} scale={1.15}/>
-        <BackFigure x={875} y={1210} scale={.62}/>
+        <BackFigure x={280} y={1015} scale={1.15} frame={frame} action="calling"/>
+        <BackFigure x={875} y={1210} scale={.62} frame={frame + 37} action="still"/>
         <path d="M300 945 Q500 850 730 990" fill="none" stroke="#c5d5d5" strokeWidth="3" strokeDasharray="12 20" opacity=".35"/>
       </> : null}
       {choice ? <>
         <Water frame={frame}/>
         <Mountain frame={frame}/>
         <path d="M-30 1530 Q220 1330 390 1460 T760 1390 T1140 1410" fill="none" stroke="#6c929e" strokeWidth="16" opacity=".3"/>
-        <BackFigure x={580} y={1110} scale={.94}/>
+        <BackFigure x={580} y={1110} scale={.94} frame={frame} action="climbing"/>
         <path d="M520 1200 L450 1370 L560 1320 L635 1490" fill="none" stroke="#b7a28a" strokeWidth="18" opacity=".2"/>
       </> : null}
       {wave ? <>
