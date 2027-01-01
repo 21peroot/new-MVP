@@ -100,3 +100,9 @@ class Project(BaseModel):
     @property
     def total_frames(self) -> int:
         return sum(scene.duration_frames for scene in self.scenes)
+
+    @property
+    def timeline_frames(self) -> int:
+        """Effective timeline length after 24-frame overlaps on fade transitions."""
+        overlaps = sum(1 for scene in self.scenes[:-1] if scene.transition_out == "fade")
+        return self.total_frames - overlaps * 24
