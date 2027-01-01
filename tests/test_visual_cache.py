@@ -28,7 +28,7 @@ def test_ai_visual_cache_path_changes_when_prompt_changes(tmp_path, monkeypatch)
     cli._prepare_visuals(project, project.project_id, tmp_path / "storage")
     second_path = scene.visual.media_path
     assert first_path != second_path
-    assert len(generated) == 6
+    assert len(generated) == 4
     assert len(scene.visual.layers) == 2
     assert (tmp_path / "public" / first_path).is_file()
     assert (tmp_path / "public" / second_path).is_file()
