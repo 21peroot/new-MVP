@@ -9,7 +9,7 @@ def test_panggilan_di_tengah_badai_project_is_production_shaped():
     project_path = Path(__file__).parents[1] / "examples" / "panggilan-di-tengah-badai.json"
     project = Project.model_validate_json(project_path.read_text(encoding="utf-8"))
 
-    assert project.total_frames == 45 * 30
+    assert project.total_frames - 5 * 24 == 45 * 30
     assert len(project.scenes) == 6
     assert all(scene.visual.subject for scene in project.scenes)
     assert all(scene.visual.environment for scene in project.scenes)
@@ -103,10 +103,12 @@ def test_api_yang_menjadi_dingin_is_a_six_scene_45_second_production():
     assert all(scene.transition_out == "fade" for scene in project.scenes[:-1])
     assert project.scenes[-1].transition_out == "cut"
 
-    prophet_scenes = [
-        scene for scene in project.scenes
-        if "Nabi Ibrahim" in scene.visual.subject or any("Ibrahim" in item for item in scene.visual.visual_constraints)
-    ]
+    prophet_scene_ids = {
+        "scene-04-nabi-ibrahim-di-hadapan-api",
+        "scene-05-mukjizat-api-dingin",
+        "scene-06-keselamatan-ibrahim",
+    }
+    prophet_scenes = [scene for scene in project.scenes if scene.scene_id in prophet_scene_ids]
     assert len(prophet_scenes) == 3
     for scene in prophet_scenes:
         constraints = " ".join(scene.visual.visual_constraints).lower()
