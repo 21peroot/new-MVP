@@ -1,98 +1,70 @@
-"""Google AI Studio Gemini TTS adapter using the public Gemini API."""
+"""Google AI Studio Gemini text-to-speech adapter (Gemini generateContent API)."""
 from __future__ import annotations
 
-import base64
 import json
 import os
+import wave
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
 class GeminiTTSProvider:
-    """Generate WAV narration with Gemini TTS via the AI Studio API key.
-
-    The Interactions API currently requires v1beta for Gemini audio output.
-    """
-
+    """Generate Indonesian narration as a WAV file using Gemini native audio output."""
     def __init__(self) -> None:
         self.api_key = os.getenv("GEMINI_API_KEY", "")
         self.model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
         self.style = os.getenv(
             "GEMINI_TTS_STYLE",
-            "Natural Indonesian documentary narration. Clear diction, warm and confident, "
-            "moderate pace, subtle dramatic emphasis, no exaggerated acting.",
+            "Natural Indonesian documentary narration; clear diction; warm and confident; moderate pace.",
         )
         self.endpoint = os.getenv(
             "GEMINI_API_ENDPOINT",
-            "https://generativelanguage.googleapis.com/v1beta/interactions",
-        )
+            "https://generativelanguage.googleapis.com/v1beta",
+        ).rstrip("/")
 
     def synthesize(self, text: str, voice: str, output_path: Path) -> Path:
         if not self.api_key:
-            raise RuntimeError(
-                "GEMINI_API_KEY is not configured. Add it to the environment or "
-                "GitHub Actions Secrets; never commit the key."
-            )
+            raise RuntimeError("GEMINI_API_KEY is not configured")
         if not text.strip():
             raise ValueError("TTS input text must not be empty")
-
+        prompt = f"{self.style}\n\nSpeak in Indonesian. Read the following text naturally and faithfully:\n\n{text}"
         payload = {
-            "model": self.model,
-            "input": [{
-                "type": "user_input",
-                "content": [{
-                    "type": "text",
-                    "text": text,
-                    "annotations": [{
-                        "type": "speech_metadata",
-                        "style": self.style,
-                    }],
-                }],
-            }],
-            "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": voice or "Kore"}]},
-        }
-        request = Request(
-            self.endpoint,
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "x-goog-api-key": self.api_key,
-                "Content-Type": "application/json",
-                "Accept": "application/json",
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice or "Kore"}}},
             },
-            method="POST",
-        )
+        }
+        url = f"{self.endpoint}/models/{self.model}:generateContent"
+        request = Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
+            method="POST")
         try:
-            with urlopen(request, timeout=240) as response:
+            with urlopen(request, timeout=300) as response:
                 result = json.loads(response.read().decode("utf-8"))
-        except HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1200]
-            raise RuntimeError(
-                f"Gemini TTS API returned HTTP {exc.code}: {detail}"
-            ) from exc
-        except (URLError, TimeoutError) as exc:
-            raise RuntimeError(f"Gemini TTS request failed: {exc}") from exc
-        except json.JSONDecodeError as exc:
-            raise RuntimeError("Gemini TTS returned invalid JSON") from exc
+        except Exception as exc:
+            # HTTP exception bodies may contain account details; never print auth material.
+            code = getattr(exc, "code", None)
+            if code:
+                raise RuntimeError(f"Gemini TTS API returned HTTP {code}") from None
+            raise RuntimeError(f"Gemini TTS request failed: {type(exc).__name__}") from None
 
-        audio = (result.get("output_audio") or {}).get("data")
+        candidates = result.get("candidates") or []
+        parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+        audio = next((part.get("inlineData", {}).get("data") for part in parts
+                      if part.get("inlineData", {}).get("data")), None)
         if not audio:
-            raise RuntimeError(
-                "Gemini TTS response did not contain output_audio.data; "
-                f"response keys: {', '.join(sorted(result.keys()))}"
-            )
-        try:
-            audio_bytes = base64.b64decode(audio, validate=True)
-        except (ValueError, TypeError) as exc:
-            raise RuntimeError("Gemini TTS returned invalid base64 audio") from exc
-        if not audio_bytes:
-            raise RuntimeError("Gemini TTS returned an empty audio payload")
-        if not audio_bytes.startswith(b"RIFF") or audio_bytes[8:12] != b"WAVE":
-            raise RuntimeError(
-                "Gemini TTS response was not WAV audio. Check response_format/API version."
-            )
-
+            reason = candidates[0].get("finishReason", "unknown") if candidates else "no candidate"
+            raise RuntimeError(f"Gemini TTS returned no audio (finish reason: {reason})")
+        import base64
+        pcm = base64.b64decode(audio, validate=True)
+        # Gemini TTS returns 24 kHz, 16-bit mono PCM (L16).
+        if not pcm:
+            raise RuntimeError("Gemini TTS returned empty audio")
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_bytes(audio_bytes)
+        with wave.open(str(output_path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(24000)
+            wav.writeframes(pcm)
         return output_path

@@ -99,10 +99,38 @@ def compile_storyboard(script_file: Path = typer.Argument(..., exists=True, read
 @app.command()
 def generate_visual(prompt: str, output: Path = typer.Option(Path("public/ai/scene.png"))):
     """Generate one AI visual using the configured image provider."""
-    from .providers import OpenAICompatibleProvider
-    path = OpenAICompatibleProvider().generate(prompt, output)
+    from .providers import FreeFirstImageRouter
+    path = FreeFirstImageRouter().generate(prompt, output)
     print(f"[green]Visual generated:[/green] {path}")
     print("Use the path relative to public/ as visual.media_path in the scene JSON.")
+
+
+@app.command()
+def generate_video(prompt: str, output: Path = typer.Option(Path("storage/video/scene.mp4")),
+                   provider: str = typer.Option("kling", help="kling or runway"),
+                   image_url: str = typer.Option("", help="Public image URL required by Runway"),
+                   duration: int = typer.Option(5, min=5, max=15)):
+    """Generate a paid cinematic scene; explicit provider and spend opt-in are required."""
+    if provider == "kling":
+        from .providers import KlingVideoProvider
+        path = KlingVideoProvider().generate(prompt, output, duration)
+    elif provider == "runway":
+        if not image_url:
+            raise typer.BadParameter("--image-url is required for Runway image-to-video")
+        from .providers import RunwayVideoProvider
+        path = RunwayVideoProvider().generate(image_url, prompt, output, duration)
+    else:
+        raise typer.BadParameter("Provider must be kling or runway")
+    print(f"[green]Video generated:[/green] {path}")
+
+
+@app.command()
+def generate_presenter(script: str, output: Path = typer.Option(Path("storage/video/presenter.mp4")),
+                       avatar_id: str = typer.Option(""), voice_id: str = typer.Option("")):
+    """Generate a HeyGen avatar presenter video; requires explicit paid-generation opt-in."""
+    from .providers import HeyGenAvatarProvider
+    path = HeyGenAvatarProvider().generate(script, output, avatar_id or None, voice_id or None)
+    print(f"[green]Presenter video generated:[/green] {path}")
 
 @app.command()
 def validate(project: Path = typer.Argument(..., exists=True, readable=True)):
