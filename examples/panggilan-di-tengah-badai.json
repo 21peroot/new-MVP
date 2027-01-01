@@ -13,7 +13,7 @@
     {
       "scene_id": "scene-01-banjir",
       "duration_frames": 180,
-      "narration": "Air bah datang. Hujan turun dengan deras, sementara air memancar dari bumi. Peristiwa besar yang telah diperingatkan Nabi Nuh pun tiba.",
+      "narration": "Air bah datang. Hujan tercurah, dan air memancar dari bumi.",
       "visual": {
         "mode": "ai",
         "brief": "Pembukaan banjir besar pada zaman Nabi Nuh",
@@ -31,7 +31,7 @@
     {
       "scene_id": "scene-02-bahtera",
       "duration_frames": 240,
-      "narration": "Atas perintah Allah, Nabi Nuh dan orang-orang beriman naik ke bahtera. Dengan nama Allah, bahtera itu mulai berlayar.",
+      "narration": "Nabi Nuh menaikkan keluarga dan orang-orang beriman ke bahtera. Dengan nama Allah, bahtera pun berlayar.",
       "visual": {
         "mode": "ai",
         "brief": "Bahtera Nabi Nuh mulai berlayar di tengah banjir",
@@ -49,7 +49,7 @@
     {
       "scene_id": "scene-03-panggilan",
       "duration_frames": 270,
-      "narration": "Gelombang menjulang seperti gunung. Di tengah keadaan itu, Nabi Nuh memanggil putranya yang berada jauh dari bahtera, mengajaknya untuk ikut berlayar.",
+      "narration": "Gelombang menjulang seperti gunung. Dari bahtera, Nabi Nuh memanggil putranya dan mengajaknya naik.",
       "visual": {
         "mode": "ai",
         "brief": "Nabi Nuh memanggil putranya dari bahtera, tanpa wajah terlihat",
@@ -67,7 +67,7 @@
     {
       "scene_id": "scene-04-pilihan",
       "duration_frames": 240,
-      "narration": "Namun putranya menolak. Ia memilih mencari perlindungan di gunung, karena mengira tempat yang tinggi akan menyelamatkannya dari air bah.",
+      "narration": "Namun putranya menolak. Ia memilih gunung, mengira tempat tinggi itu dapat melindunginya.",
       "visual": {
         "mode": "ai",
         "brief": "Putra Nabi Nuh memilih menuju gunung saat air bah meninggi",
@@ -85,7 +85,7 @@
     {
       "scene_id": "scene-05-gelombang",
       "duration_frames": 240,
-      "narration": "Tetapi gelombang besar memisahkan mereka. Putra itu pun termasuk di antara mereka yang tenggelam. Tidak ada perlindungan dari ketetapan Allah, kecuali bagi yang dirahmati-Nya.",
+      "narration": "Gelombang memisahkan mereka. Putranya tenggelam. Tiada pelindung dari ketetapan Allah, kecuali siapa yang dirahmati-Nya.",
       "visual": {
         "mode": "ai",
         "brief": "Gelombang besar memisahkan bahtera dan sosok di gunung",
@@ -103,7 +103,7 @@
     {
       "scene_id": "scene-06-judi",
       "duration_frames": 180,
-      "narration": "Kemudian Allah memerintahkan bumi menelan airnya dan langit berhenti mencurahkan hujan. Bahtera pun berlabuh di Gunung Judi. Kisah ini mengingatkan kita untuk taat dan berharap hanya kepada Allah.",
+      "narration": "Allah memerintahkan air surut. Bahtera berlabuh di Judi. Taatlah, dan berharaplah hanya kepada Allah.",
       "visual": {
         "mode": "ai",
         "brief": "Bahtera berhenti di Gunung Judi setelah air surut",
