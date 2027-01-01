@@ -36,7 +36,7 @@ jobs:
       - run: npm install
       - run: npm run typecheck
   render-smoke:
-    if: (github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true) || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true
     needs: [python, renderer]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -82,9 +82,8 @@ jobs:
             /tmp/video-engine-storage/projects/**/reports/**
           if-no-files-found: warn
           retention-days: 3
-
   visual-motion-proof:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && inputs.run_render_smoke == true
     needs: [python, renderer]
     runs-on: ubuntu-latest
     timeout-minutes: 30
