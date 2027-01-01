@@ -18,10 +18,12 @@ const FireParticles: React.FC<{ frame: number; count?: number; cool?: boolean }>
 const CrowdFigure: React.FC<{ x: number; y: number; frame: number; index: number; action?: "point" | "raise" | "carry" }> = ({ x, y, frame, index, action = "raise" }) => {
   const swing = Math.sin(frame / (5.5 + index * 0.4) + index) * 17;
   const step = Math.sin(frame / 8 + index * 1.7) * 8;
+  const stride = Math.sin(frame / 5.5 + index) * 13;
   return (
     <g transform={`translate(${x + step} ${y + Math.sin(frame / 12 + index) * 3})`}>
       <ellipse cy="8" rx="32" ry="9" fill="#090d12" opacity=".5" />
       <path d="M-18 -52 Q-26 -20 -31 12 L-37 75 Q0 88 37 75 L31 12 Q26 -20 18 -52Z" fill={index % 2 ? "#33271f" : "#4b3324"} stroke="#96704b" strokeWidth="3" />
+      <path d={`M-13 68 L${-20 + stride} 119 M13 68 L${20 - stride} 119`} fill="none" stroke="#2a211c" strokeWidth="16" strokeLinecap="round"/>
       <circle cy="-65" r="19" fill="#38271e" stroke="#a27a50" strokeWidth="3" />
       {action === "carry" ? <>
         <path d="M-20 -36 Q-40 -12 -54 -5 M20 -36 Q40 -12 54 -5" fill="none" stroke="#a17a51" strokeWidth="11" strokeLinecap="round" />
