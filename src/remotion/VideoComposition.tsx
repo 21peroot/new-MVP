@@ -1,4 +1,5 @@
 import React from "react";
+import { FireStoryArtwork } from "./ApiYangMenjadiDinginArtwork";
 import {
   AbsoluteFill,
   Audio,
@@ -280,7 +281,7 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ scene: Scene; index: number; isLast: boolean }> = ({ scene,index,isLast }) => {
+const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; isLast: boolean }> = ({ projectId,scene,index,isLast }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
@@ -306,7 +307,7 @@ const SceneVisual: React.FC<{ scene: Scene; index: number; isLast: boolean }> = 
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
       <AbsoluteFill style={{overflow:"hidden",transform:`translate3d(${pan+Math.sin(frame/57)*0.32}%,${Math.sin(frame/71)*0.22}%,0) scale(${zoom+Math.sin(frame/83)*0.006})`,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
-          : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
+          : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
@@ -341,14 +342,14 @@ const BrandWatermark: React.FC = () => (
   </div>
 );
 
-export const VideoComposition: React.FC<Props> = ({scenes,audio}) => {
+export const VideoComposition: React.FC<Props> = ({project_id: propsProjectId,scenes,audio}) => {
   const frame=useCurrentFrame();
   const {durationInFrames}=useVideoConfig();
   const timeline=sceneStartFrames(scenes);
   const sequences=scenes.map((scene,index)=>{
     const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-      <SceneVisual scene={scene} index={index} isLast={index===scenes.length-1}/>
+      <SceneVisual projectId={propsProjectId} scene={scene} index={index} isLast={index===scenes.length-1}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
         durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
         <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
