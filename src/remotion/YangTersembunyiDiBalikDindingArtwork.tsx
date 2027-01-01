@@ -52,7 +52,7 @@ export const WallStoryArtwork: React.FC<Props> = ({sceneId,frame}) => {
   {[0,1,2,3,4].map(i=><g key={i} transform={`translate(${-80+i*250} 0)`}><path d="M0 1050 L0 720 190 650 380 720 380 1120Z" fill="#665442" stroke="#b1946e" strokeWidth="9"/><path d="M130 1120 L130 900 Q190 830 250 900 L250 1120Z" fill="#201f1c"/><path d="M-10 720 L190 580 390 720Z" fill="#41372e"/></g>)}
   <Traveler x={350} y={1370} frame={frame} scale={1.05}/><Traveler x={540} y={1380} frame={frame+13} scale={.9}/>
   <g transform={`translate(850 1310) rotate(${Math.sin(frame/8)*3})`}><rect x="-60" y="-160" width="120" height="200" fill="#30251d" stroke="#a88961" strokeWidth="8"/><path d="M0 -150 V30" stroke="#c3a477" strokeWidth="5"/></g>
- </>:null}
+ </g>:null}
  {leaning||repair||question?<>
   <Wall frame={frame} fixed={fixed} repair={repair}/>
   {leaning?<><Traveler x={250} y={1450} frame={frame} scale={.65}/><Traveler x={400} y={1470} frame={frame+8} scale={.62}/>{[0,1,2,3,4].map(i=><circle key={i} cx={160+i*170} cy={1450+(i%2)*35} r={4+i%3*2} fill="#c9ad83" opacity=".6" transform={`translate(${Math.sin(frame/12+i)*8} ${Math.cos(frame/11+i)*9})`}/>)}</>:null}
