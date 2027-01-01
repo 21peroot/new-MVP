@@ -66,3 +66,51 @@ jobs:
             /tmp/video-engine-storage/projects/**/reports/**
           if-no-files-found: warn
           retention-days: 3
+
+  visual-motion-proof:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    needs: [python, renderer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install engine and Remotion browser
+        run: |
+          python -m pip install .
+          npm install
+          npx remotion browser ensure
+      - name: Render deterministic layered motion proof
+        run: video-engine render examples/visual-motion-proof.json --storage /tmp/visual-motion-proof --test-tone-audio
+      - name: Verify rendered frames actually change
+        shell: bash
+        run: |
+          video="$(find /tmp/visual-motion-proof -type f -name 'visual-motion-proof.mp4' -print -quit)"
+          test -n "$video"
+          mkdir -p /tmp/motion-frames
+          ffmpeg -y -ss 0.5 -i "$video" -frames:v 1 /tmp/motion-frames/start.png
+          ffmpeg -y -ss 2.0 -i "$video" -frames:v 1 /tmp/motion-frames/middle.png
+          ffmpeg -y -ss 3.5 -i "$video" -frames:v 1 /tmp/motion-frames/end.png
+          unique="$(sha256sum /tmp/motion-frames/*.png | awk '{print $1}' | sort -u | wc -l)"
+          test "$unique" -ge 2 || { echo "Rendered frames did not visibly change"; exit 1; }
+          echo "Verified $unique distinct rendered frames."
+      - name: Upload visual motion proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-motion-proof
+          path: |
+            /tmp/visual-motion-proof/projects/**/renders/**
+            /tmp/visual-motion-proof/projects/**/reports/**
+            /tmp/motion-frames/**
+          if-no-files-found: warn
+          retention-days: 3
