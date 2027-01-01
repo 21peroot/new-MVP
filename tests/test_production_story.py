@@ -86,3 +86,47 @@ def test_background_cutouts_apply_only_to_subject_and_support_layers(tmp_path, m
         assert layers[role].blend_mode == "normal"
     assert not layers["atmosphere"].media_path.endswith("-cutout.png")
     assert not layers["foreground-depth"].media_path.endswith("-cutout.png")
+
+
+
+def test_api_yang_menjadi_dingin_is_a_six_scene_45_second_production():
+    project_path = Path(__file__).parents[1] / "examples" / "api-yang-menjadi-dingin.json"
+    project = Project.model_validate_json(project_path.read_text(encoding="utf-8"))
+
+    assert project.project_id == "api-yang-menjadi-dingin"
+    assert project.title == "Api yang Menjadi Dingin"
+    assert project.total_frames == 49 * 30
+    assert project.total_frames - 5 * 24 == 45 * 30
+    assert len(project.scenes) == 6
+    assert all(scene.visual.mode == "procedural" for scene in project.scenes)
+    assert all(scene.visual.subject and scene.visual.environment and scene.visual.action for scene in project.scenes)
+    assert all(scene.transition_out == "fade" for scene in project.scenes[:-1])
+    assert project.scenes[-1].transition_out == "cut"
+
+    prophet_scenes = [
+        scene for scene in project.scenes
+        if "Nabi Ibrahim" in scene.visual.subject or "Ibrahim" in scene.visual.brief
+    ]
+    assert len(prophet_scenes) == 3
+    for scene in prophet_scenes:
+        constraints = " ".join(scene.visual.visual_constraints).lower()
+        assert "wajah tidak boleh terlihat" in constraints or "wajah tidak pernah terlihat" in constraints
+        assert "belakang" in constraints
+
+
+def test_api_yang_menjadi_dingin_uses_dedicated_tsx_without_image_provider_calls(tmp_path, monkeypatch):
+    project_path = Path(__file__).parents[1] / "examples" / "api-yang-menjadi-dingin.json"
+    project = cli.load_project(project_path)
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    (tmp_path / "public").mkdir()
+
+    class ForbiddenRouter:
+        def __init__(self):
+            raise AssertionError("Dedicated TSX artwork must not initialize an image provider")
+
+    monkeypatch.setattr("engine.providers.FreeFirstImageRouter", ForbiddenRouter)
+    warnings = cli._prepare_visuals(project, project.project_id, tmp_path / "storage")
+
+    assert warnings == []
+    assert all(scene.visual.mode == "procedural" for scene in project.scenes)
+    assert all(scene.visual.media_path is None and scene.visual.layers == [] for scene in project.scenes)
