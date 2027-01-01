@@ -21,9 +21,8 @@ def test_cloudflare_uses_current_unified_request_and_accepts_image_bytes(tmp_pat
         output = CloudflareImageProvider().generate("vertical test", tmp_path / "scene.png")
 
     assert output.read_bytes() == png
-    assert seen["url"].endswith("/accounts/account/ai/run")
-    assert seen["payload"]["input"]["prompt"] == "vertical test"
-    assert seen["payload"]["input"]["aspect_ratio"] == "9:16"
+    assert seen["url"].endswith("/accounts/account/ai/run/@cf/black-forest-labs/flux-1-schnell")
+    assert seen["payload"] == {"prompt": "vertical test", "steps": 4}
 
 
 def test_runway_request_includes_required_first_frame_position(tmp_path, monkeypatch):
@@ -125,3 +124,14 @@ def test_heygen_avatar_request_matches_v3_contract(tmp_path, monkeypatch):
     assert payload["voice_id"] == "voice-1"
     assert payload["aspect_ratio"] == "9:16"
     assert calls[0][1]["headers"]["x-api-key"] == "test-token"
+
+def test_cloudflare_keeps_jpeg_extension_for_jpeg_response(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    jpeg = b"\xff\xd8\xff" + b"fake-jpeg-data"
+    with patch("engine.providers._request", return_value=({"success": True, "result": {
+        "image": base64.b64encode(jpeg).decode()
+    }}, "application/json")):
+        output = CloudflareImageProvider().generate("test", tmp_path / "scene.png")
+    assert output.suffix == ".jpg"
+    assert output.read_bytes() == jpeg

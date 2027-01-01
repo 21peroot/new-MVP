@@ -1,0 +1,52 @@
+name: Visual Provider Smoke Test
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: One-image test prompt (no video render or TTS)
+        required: true
+        type: string
+        default: "Cinematic ancient wooden ark on a vast stormy flood, vertical composition, no text"
+permissions:
+  contents: read
+jobs:
+  one-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install engine
+        run: python -m pip install .
+      - name: Generate exactly one diagnostic image
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_IMAGE_MODEL: ${{ vars.CLOUDFLARE_IMAGE_MODEL || '@cf/black-forest-labs/flux-1-schnell' }}
+          AI_HORDE_API_KEY: ${{ secrets.AI_HORDE_API_KEY }}
+          AI_HORDE_MAX_WAIT_SECONDS: "120"
+          VISUAL_PROMPT: ${{ inputs.prompt }}
+        run: |
+          mkdir -p public/ai
+          video-engine generate-visual "$VISUAL_PROMPT" --output public/ai/visual-smoke.png
+          python - <<'PY'
+          from pathlib import Path
+          candidates = list(Path("public/ai").glob("visual-smoke.*"))
+          if len(candidates) != 1:
+              raise SystemExit(f"Expected exactly one image, found {len(candidates)}")
+          data = candidates[0].read_bytes()
+          valid = data.startswith(b"\x89PNG") or data.startswith(b"\xff\xd8\xff") or data.startswith(b"RIFF")
+          if not valid or len(data) < 1024:
+              raise SystemExit("Generated output is not a valid, non-empty image")
+          print(f"Verified image: {candidates[0]} ({len(data)} bytes)")
+          PY
+      - name: Upload the single test image
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-provider-smoke
+          path: public/ai/visual-smoke.*
+          if-no-files-found: warn
+          retention-days: 3

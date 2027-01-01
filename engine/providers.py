@@ -20,9 +20,22 @@ def _request(url: str, *, method: str = "GET", payload: dict | None = None,
             raw = response.read()
             content_type = response.headers.get("Content-Type", "")
     except HTTPError as exc:
-        # Provider error bodies can echo user prompts or sensitive request data.
-        # Keep the status code only; never surface response bodies in CLI logs.
-        raise RuntimeError(f"Provider returned HTTP {exc.code}") from None
+        # Only expose bounded structured diagnostics, never raw response bodies.
+        detail = ""
+        try:
+            data = json.loads(exc.read(16_384).decode("utf-8"))
+            errors = data.get("errors", []) if isinstance(data, dict) else []
+            if errors and isinstance(errors[0], dict):
+                code = errors[0].get("code")
+                message = " ".join(str(errors[0].get("message", "")).split())
+                sensitive = any(x in message.lower() for x in ("bearer ", "token", "api_key", "apikey", "authorization"))
+                if message and not sensitive:
+                    detail = f" ({code}: {message[:180]})" if code is not None else f" ({message[:180]})"
+                elif code is not None:
+                    detail = f" (provider code {code})"
+        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, TypeError):
+            pass
+        raise RuntimeError(f"Provider returned HTTP {exc.code}{detail}") from None
     except (URLError, TimeoutError) as exc:
         raise RuntimeError(f"Provider request failed: {type(exc).__name__}") from None
     if "json" in content_type or raw[:1] in (b"{", b"["):
@@ -43,9 +56,12 @@ class CloudflareImageProvider:
     def generate(self, prompt: str, output_path: Path) -> Path:
         if not self.account_id or not self.token:
             raise RuntimeError("Cloudflare account ID/token is not configured")
-        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run"
+        # FLUX.1 Schnell uses a model-specific endpoint and accepts prompt + steps.
+        model_path = urllib.parse.quote(self.model, safe="@/")
+        url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{model_path}"
+        steps = max(1, min(8, int(os.getenv("CLOUDFLARE_IMAGE_STEPS", "4"))))
         result, content_type = _request(url, method="POST",
-            payload={"model": self.model, "input": {"prompt": prompt, "aspect_ratio": "9:16"}},
+            payload={"prompt": prompt, "steps": steps},
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180)
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -66,8 +82,18 @@ class CloudflareImageProvider:
             raise RuntimeError("Cloudflare image generation failed")
         if not image_bytes.startswith((b"\x89PNG", b"\xff\xd8\xff", b"RIFF")):
             raise RuntimeError("Cloudflare response is not a recognized image file")
-        output_path.write_bytes(image_bytes)
-        return output_path
+        # Cloudflare FLUX returns JPEG bytes; keep the on-disk extension aligned
+        # with the actual media type so Remotion serves the correct MIME type.
+        if image_bytes.startswith(b"\x89PNG"):
+            suffix = ".png"
+        elif image_bytes.startswith(b"\xff\xd8\xff"):
+            suffix = ".jpg"
+        else:
+            suffix = ".webp"
+        actual_path = output_path if output_path.suffix.lower() == suffix else output_path.with_suffix(suffix)
+        actual_path.parent.mkdir(parents=True, exist_ok=True)
+        actual_path.write_bytes(image_bytes)
+        return actual_path
 
 
 class AIHordeImageProvider:
@@ -92,7 +118,8 @@ class AIHordeImageProvider:
             # endpoint is rate-limited and should only be fetched after completion.
             check, _ = _request(f"{self.base}/generate/check/{job_id}", headers=headers, timeout=45)
             if isinstance(check, dict) and check.get("faulted"):
-                raise RuntimeError("AI Horde generation failed")
+                reason = check.get("fault_reason") or check.get("fault_rc") or "unspecified worker fault"
+                raise RuntimeError(f"AI Horde generation faulted: {str(reason)[:160]}")
             if isinstance(check, dict) and check.get("done"):
                 status, _ = _request(f"{self.base}/generate/status/{job_id}", headers=headers, timeout=45)
                 generations = status.get("generations") or [] if isinstance(status, dict) else []
@@ -107,8 +134,12 @@ class AIHordeImageProvider:
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 output_path.write_bytes(image)
                 return output_path
-            time.sleep(5)
-        raise TimeoutError("AI Horde generation exceeded configured wait limit")
+            time.sleep(2)
+        queue = ""
+        if isinstance(check, dict):
+            queue = (f"; queue_position={check.get('queue_position')}, "
+                     f"wait_time={check.get('wait_time')}s, is_possible={check.get('is_possible')}")
+        raise TimeoutError(f"AI Horde exceeded {self.wait_seconds}s wait limit{queue}")
 
 
 class FreeFirstImageRouter:

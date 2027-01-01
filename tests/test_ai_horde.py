@@ -20,3 +20,16 @@ def test_ai_horde_polls_check_then_fetches_full_status_once(tmp_path, monkeypatc
     assert urls[1].endswith("/generate/check/job-123")
     assert urls[2].endswith("/generate/status/job-123")
     assert urls[3] == "https://images.invalid/result.png"
+
+
+def test_ai_horde_reports_worker_fault_reason(tmp_path, monkeypatch):
+    monkeypatch.setenv("AI_HORDE_API_KEY", "test-key")
+    monkeypatch.setenv("AI_HORDE_MAX_WAIT_SECONDS", "10")
+    responses = [
+        ({"id": "job-fault"}, "application/json"),
+        ({"done": True, "faulted": True, "fault_reason": "worker_generation_error"}, "application/json"),
+    ]
+    with patch("engine.providers._request", side_effect=responses):
+        import pytest
+        with pytest.raises(RuntimeError, match="worker_generation_error"):
+            AIHordeImageProvider().generate("stormy sea", tmp_path / "fault.png")

@@ -197,11 +197,13 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 continue
             try:
                 from .providers import FreeFirstImageRouter
-                FreeFirstImageRouter().generate(prompt, destination)
-                visual.media_path = relative
+                generated = FreeFirstImageRouter().generate(prompt, destination)
+                visual.media_path = generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
             except Exception as exc:
                 visual.mode = "procedural"
-                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural ({type(exc).__name__})")
+                # Provider adapters redact credentials and bound HTTP diagnostics.
+                reason = " ".join(str(exc).split())[:500]
+                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural: {reason}")
     return warnings
 
 
