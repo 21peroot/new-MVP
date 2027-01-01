@@ -34,6 +34,8 @@ class VisualSpec(BaseModel):
     asset_ids: list[str] = Field(default_factory=list)
     media_path: str | None = None
 
+    layers: list[VisualLayerSpec] = Field(default_factory=list)
+
 class CameraSpec(BaseModel):
     movement: Literal["static", "slow_push_in", "slow_pull_out", "slow_pan"] = "static"
 
