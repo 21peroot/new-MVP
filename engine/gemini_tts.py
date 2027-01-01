@@ -10,13 +10,22 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
+class GeminiTTSAPIError(RuntimeError):
+    """HTTP error returned by the Gemini TTS API."""
+
+    def __init__(self, status_code: int, message: str, retry_after: str | None = None):
+        self.status_code = status_code
+        self.retry_after = retry_after
+        super().__init__(message)
+
+
 class GeminiTTSProvider:
     """Generate a validated WAV narration with a configurable Gemini TTS model."""
 
-    def __init__(self) -> None:
+    def __init__(self, model: str | None = None) -> None:
         self.api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
                         or os.getenv("GOOGLE_AI_STUDIO", ""))
-        self.model = os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+        self.model = model or os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
         default_style = "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
         self.style = os.getenv("GEMINI_TTS_STYLE", "").strip() or default_style
         self.endpoint = os.getenv(
@@ -54,7 +63,16 @@ class GeminiTTSProvider:
             with urlopen(request, timeout=300) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
-            raise RuntimeError(f"Gemini TTS API returned HTTP {exc.code}") from None
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:500]
+            except Exception:
+                detail = ""
+            detail = " ".join(detail.split())
+            suffix = f": {detail}" if detail else ""
+            raise GeminiTTSAPIError(
+                exc.code, f"Gemini TTS API returned HTTP {exc.code}{suffix}",
+                exc.headers.get("Retry-After") if exc.headers else None,
+            ) from None
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"Gemini TTS request failed: {type(exc).__name__}") from None
 
@@ -121,3 +139,57 @@ class GeminiTTSProvider:
             output_path.unlink(missing_ok=True)
             raise RuntimeError("Gemini TTS output is not a valid WAV file") from exc
         return output_path
+
+
+class GeminiTTSRouter:
+    """Route narration through ordered models with a strict per-model request budget."""
+
+    DEFAULT_MODELS = (
+        "gemini-3.8-flash-tts",
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.1-flash-tts-preview",
+        "gemini-2.5-flash-tts",
+    )
+    FALLBACK_HTTP_STATUSES = {403, 404, 429, 500, 502, 503, 504}
+
+    def __init__(self, max_requests_per_model: int = 3, models: list[str] | None = None,
+                 provider_factory=GeminiTTSProvider) -> None:
+        if max_requests_per_model < 1:
+            raise ValueError("max_requests_per_model must be at least 1")
+        configured = models
+        if configured is None:
+            env_models = os.getenv("GEMINI_TTS_MODELS", "").strip()
+            if env_models:
+                configured = [name.strip() for name in env_models.split(",") if name.strip()]
+            else:
+                preferred = os.getenv("GEMINI_TTS_MODEL", self.DEFAULT_MODELS[0]).strip()
+                configured = [preferred, *self.DEFAULT_MODELS]
+        self.models = list(dict.fromkeys(configured))
+        if not self.models:
+            raise ValueError("At least one Gemini TTS model must be configured")
+        self.max_requests_per_model = max_requests_per_model
+        self.request_counts = {model: 0 for model in self.models}
+        self.provider_factory = provider_factory
+
+    def synthesize(self, text: str, voice: str, output_path: Path) -> Path:
+        last_error: GeminiTTSAPIError | None = None
+        for model in self.models:
+            if self.request_counts[model] >= self.max_requests_per_model:
+                continue
+            # Count every attempted API request, including requests rejected by quota.
+            self.request_counts[model] += 1
+            try:
+                return self.provider_factory(model=model).synthesize(text, voice, output_path)
+            except GeminiTTSAPIError as exc:
+                if exc.status_code not in self.FALLBACK_HTTP_STATUSES:
+                    raise
+                last_error = exc
+                if exc.status_code == 429:
+                    # A quota/rate-limit response means this model is unavailable for
+                    # the remainder of this render; do not spend more requests on it.
+                    self.request_counts[model] = self.max_requests_per_model
+                continue
+        counts = ", ".join(f"{name}={count}/{self.max_requests_per_model}"
+                           for name, count in self.request_counts.items())
+        detail = f" Last API error: {last_error}" if last_error else ""
+        raise RuntimeError(f"All configured Gemini TTS models are exhausted ({counts}).{detail}") from last_error
