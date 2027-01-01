@@ -84,9 +84,11 @@ class CloudflareImageProvider:
         model_path = urllib.parse.quote(self.model, safe="@/")
         url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{model_path}"
         steps = max(1, min(8, int(os.getenv("CLOUDFLARE_IMAGE_STEPS", "4"))))
-        width, height = _image_dimensions()
+        # FLUX.1 Schnell has a closed input schema: prompt + steps only.
+        # It rejects width/height (HTTP 400 / code 5006); portrait framing is
+        # handled downstream by the scene compositor rather than the model API.
         result, content_type = _request(url, method="POST",
-            payload={"prompt": prompt, "steps": steps, "width": width, "height": height},
+            payload={"prompt": prompt, "steps": steps},
             headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
             timeout=180)
         output_path.parent.mkdir(parents=True, exist_ok=True)
