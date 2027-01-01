@@ -65,6 +65,10 @@ CI memakai `--test-tone-audio` khusus smoke test untuk menguji jalur audio tanpa
 - `asset`: memakai `asset_ids` yang harus sudah diregistrasi dan disetujui lisensinya.
 - `procedural`: motion graphics/diagram/typography tanpa provider eksternal.
 
+### Animasi sinematik
+
+Renderer Remotion menganimasikan gambar dan footage yang sudah tersedia dengan gerakan kamera (push-in, pull-out, pan), lapisan kabut bergerak, hujan, kilat halus, dan cahaya/gelombang atmosfer. Efek dibuat deterministik per frame agar hasil render konsisten dan tidak memerlukan API tambahan. Adegan penutup memakai atmosfer lebih tenang. Klip video AI tetap opsional: hanya dipakai jika operator secara eksplisit mengaktifkan provider berbayar; gambar AI tetap dapat menjadi visual utama dan bukan sekadar slideshow statis.
+
 Registrasi dan review aset:
 
 ```bash
