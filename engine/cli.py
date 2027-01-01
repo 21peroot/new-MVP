@@ -520,8 +520,48 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             if not narration:
                 raise RuntimeError("Project has no narration text; refusing to render a silent production video")
             from .gemini_tts import GeminiTTSProvider
+            import wave
+
+            provider = GeminiTTSProvider()
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
-            GeminiTTSProvider().synthesize(narration, item.audio.voice, audio_path)
+            audio_path.parent.mkdir(parents=True, exist_ok=True)
+            temp_dir = audio_path.parent / f"{item.project_id}-narration-chunks"
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            combined_frames = bytearray()
+            sample_rate = 24000
+            total_samples = 0
+            for scene_index, scene in enumerate(item.scenes):
+                scene.narration_cues = []
+                words = scene.narration.strip().split()
+                chunks = [" ".join(words[index:index + 7]) for index in range(0, len(words), 7)]
+                scene_start_samples = total_samples
+                for chunk_index, chunk in enumerate(chunks):
+                    chunk_path = temp_dir / f"scene-{scene_index:02d}-chunk-{chunk_index:03d}.wav"
+                    provider.synthesize(chunk, item.audio.voice, chunk_path)
+                    with wave.open(str(chunk_path), "rb") as wav:
+                        params = wav.getparams()
+                        if params.nchannels != 1 or params.sampwidth != 2 or params.framerate != sample_rate:
+                            raise RuntimeError("Narration chunks must be mono 24 kHz PCM WAV")
+                        frames = wav.readframes(wav.getnframes())
+                        chunk_samples = len(frames) // params.sampwidth
+                    start_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    total_samples += chunk_samples
+                    end_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    scene.narration_cues.append({
+                        "start_frame": start_frame,
+                        "end_frame": max(start_frame + 1, end_frame),
+                        "text": chunk,
+                    })
+                    combined_frames.extend(frames)
+                scene_audio_frames = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
+                scene.duration_frames = max(1, scene_audio_frames + overlap)
+            with wave.open(str(audio_path), "wb") as output_wav:
+                output_wav.setnchannels(1)
+                output_wav.setsampwidth(2)
+                output_wav.setframerate(sample_rate)
+                output_wav.writeframes(bytes(combined_frames))
+            narration_path_holder["chunk_aligned"] = True
         # Preserve the approved narration at its natural speed. The timeline
         # is resized from the measured audio duration in make_timeline().
         narration_path_holder["path"] = audio_path
@@ -557,7 +597,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             check=True, capture_output=True, text=True,
         )
         audio_seconds = float(duration_probe.stdout.strip())
-        item.fit_timeline_to_audio(audio_seconds)
+        if not narration_path_holder.get("chunk_aligned"):
+            item.fit_timeline_to_audio(audio_seconds)
         if not item.audio.music_path:
             from .ambient_score import write_ambient_score
             music_path = _public_file(f"audio/{item.project_id}-ambient-score.wav")
