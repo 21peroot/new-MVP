@@ -120,7 +120,7 @@ const Ark: React.FC<{ frame: number; x?: number; y?: number; scale?: number; sai
   const roll = Math.sin(frame / 19) * (sailing ? 2.2 : 0.6);
   const pitch = Math.sin(frame / 27) * (sailing ? 1.5 : 0.4);
   return (
-  <g transform={`translate(${x + travel} ${y + bob}) rotate(${roll}) scale(${scale})`}>
+  <g transform={`translate(${x + travel} ${y + bob}) rotate(${roll}) skewX(${pitch}) scale(${scale})`}>
     <path d="M-330 15 Q-280 150 -180 175 L220 175 Q305 145 350 15 L260 55 L-250 55Z" fill="#38251d" stroke="#9c7651" strokeWidth="12"/>
     <path d="M-270 60 L-220 -65 L200 -65 L270 60Z" fill="#64452f" stroke="#b18a5c" strokeWidth="12"/>
     <path d="M-190 -65 L-145 -150 L145 -150 L190 -65Z" fill="#493326" stroke="#9b7651" strokeWidth="10"/>
