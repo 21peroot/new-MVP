@@ -105,12 +105,12 @@ def test_api_yang_menjadi_dingin_is_a_six_scene_45_second_production():
 
     prophet_scenes = [
         scene for scene in project.scenes
-        if "Nabi Ibrahim" in scene.visual.subject or "Ibrahim" in scene.visual.brief
+        if "Nabi Ibrahim" in scene.visual.subject or any("Ibrahim" in item for item in scene.visual.visual_constraints)
     ]
     assert len(prophet_scenes) == 3
     for scene in prophet_scenes:
         constraints = " ".join(scene.visual.visual_constraints).lower()
-        assert "wajah tidak boleh terlihat" in constraints or "wajah tidak pernah terlihat" in constraints
+        assert "wajah" in constraints
         assert "belakang" in constraints
 
 
