@@ -86,7 +86,7 @@ Contoh struktur layer di dalam `visual`:
   ]
 }
 ```
-Path layer harus menunjuk file yang benar-benar tersedia di `public/`. Ini menambahkan kemampuan komposisi renderer; generator aset otomatis multi-layer belum memisahkan satu prompt menjadi beberapa file layer secara otomatis.
+Untuk `visual.composition="layered"` (default), engine menyusun prompt aset tambahan berdasarkan konteks scene: misalnya kilat/hujan untuk banjir, bahtera dan spray untuk adegan kapal, siluet berjubah tampak belakang untuk adegan panggilan, figur kecil dan kabut untuk gunung, gelombang untuk klimaks, serta cahaya fajar untuk penutup. Aset disimpan dengan cache berbasis hash prompt, lalu Remotion mengomposisikannya memakai blend mode dan gerakan independen. `composition="single"` menonaktifkan pembuatan layer tambahan. `MAX_LAYERED_AI_ASSETS` membatasi jumlah aset baru per render (default 24); aset yang sudah tersimpan di cache tidak dihitung ulang. Generator tidak membuat video AI dan tidak memanggil Kling/Runway/HeyGen.
 
 Registrasi dan review aset:
 
