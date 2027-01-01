@@ -38,7 +38,7 @@ class Scene(BaseModel):
 class AudioSpec(BaseModel):
     narration_path: str | None = None
     music_path: str | None = None
-    voice: str = "id-ID-ArdiNeural"
+    voice: str = "Kore"
 
 class ApprovalSpec(BaseModel):
     script: Literal["pending", "approved", "rejected"] = "pending"
