@@ -46,7 +46,11 @@ video-engine render examples/sample-project.json
 9. Tambahkan path media ke scene JSON. Buat narasi dengan Gemini TTS: isi `GEMINI_API_KEY` dari Google AI Studio, lalu jalankan `video-engine synthesize storage/video-001.json --output public/audio/narration.wav`.
 10. Jalankan `video-engine prepare storage/video-001.json`, lalu `video-engine render storage/video-001.json`.
 
-## Gemini TTS\n\nEngine memakai `gemini-3.8-flash-tts` melalui Gemini API Interactions endpoint (`v1beta`). Set `GEMINI_API_KEY` sebagai environment variable lokal atau GitHub Actions Secret. Opsional: `GEMINI_TTS_MODEL`, `GEMINI_TTS_STYLE`, `GEMINI_API_ENDPOINT`. Output default berupa WAV PCM; gunakan path `.wav`. Jangan commit API key.\n\n## Object storage
+## Gemini TTS
+
+Engine memakai `gemini-3.8-flash-tts` melalui Gemini API Interactions endpoint (`v1beta`). Set `GEMINI_API_KEY` sebagai environment variable lokal atau GitHub Actions Secret. Opsional: `GEMINI_TTS_MODEL`, `GEMINI_TTS_STYLE`, `GEMINI_API_ENDPOINT`. Output default berupa WAV PCM; gunakan path `.wav`. Jangan commit API key.
+
+## Object storage
 
 Install dukungan cloud dengan `pip install -e ".[cloud]"`, lalu isi variabel S3 di environment/secret manager. Upload dan download:
 
