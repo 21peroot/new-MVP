@@ -25,7 +25,7 @@ class GeminiTTSProvider:
     def __init__(self, model: str | None = None) -> None:
         self.api_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_AI_STUDIO_API_KEY")
                         or os.getenv("GOOGLE_AI_STUDIO", ""))
-        self.model = model or os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
+        self.model = model or os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts")
         default_style = "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
         self.style = os.getenv("GEMINI_TTS_STYLE", "").strip() or default_style
         self.endpoint = os.getenv(
@@ -144,8 +144,10 @@ class GeminiTTSProvider:
 class GeminiTTSRouter:
     """Route narration through ordered models with a strict per-model request budget."""
 
+    # Full Gemini 3.8 Flash TTS is temporarily excluded because its
+    # daily quota is already exhausted. Re-enable via GEMINI_TTS_MODELS
+    # after quota recovery.
     DEFAULT_MODELS = (
-        "gemini-3.8-flash-tts",
         "gemini-3.8-flash-lite-tts",
         "gemini-3.1-flash-tts-preview",
         "gemini-2.5-flash-tts",
