@@ -67,7 +67,26 @@ CI memakai `--test-tone-audio` khusus smoke test untuk menguji jalur audio tanpa
 
 ### Animasi sinematik
 
-Renderer Remotion menganimasikan gambar dan footage yang sudah tersedia dengan gerakan kamera (push-in, pull-out, pan), lapisan kabut bergerak, hujan, kilat halus, dan cahaya/gelombang atmosfer. Efek dibuat deterministik per frame agar hasil render konsisten dan tidak memerlukan API tambahan. Adegan penutup memakai atmosfer lebih tenang. Klip video AI tetap opsional: hanya dipakai jika operator secara eksplisit mengaktifkan provider berbayar; gambar AI tetap dapat menjadi visual utama dan bukan sekadar slideshow statis.
+Motion graphics tetap menjadi bahasa visual utama: gambar AI/asset menjadi bahan visual, sedangkan Remotion mengatur komposisi, gerak kamera, parallax sederhana, atmosfer, transisi, dan tipografi.
+
+Satu scene dapat memakai satu visual utama dan beberapa `visual.layers` untuk foreground, karakter, objek, kabut, cahaya, atau tekstur. Setiap layer memiliki posisi/ukuran, opacity, urutan tumpukan, dan gerak independen (`drift`, `rise`, `sway`, `slow_push_in`). Variasi visual ditentukan oleh kebutuhan cerita: tidak semua scene harus memakai karakter atau susunan layer yang sama.
+
+Gerak dibuat deterministik per frame agar hasil konsisten dan hemat komputasi. Kaya visual tidak berarti menambah simulasi berat atau mengubah seluruh adegan menjadi video AI. Klip video AI tetap opsional dan hanya dipakai jika operator secara eksplisit mengaktifkan provider berbayar, khusus untuk gerakan yang tidak dapat dicapai dengan baik melalui Remotion.
+
+Contoh struktur layer di dalam `visual`:
+```json
+{
+  "mode": "ai",
+  "brief": "Bahtera melintasi badai",
+  "media_path": "ai/storm-ocean-background.webp",
+  "layers": [
+    { "media_path": "ai/ark-cutout.png", "role": "subject", "x": 4, "y": 34, "width": 92, "height": 48, "z_index": 2, "movement": "drift" },
+    { "media_path": "ai/foreground-spray.png", "role": "foreground", "x": 0, "y": 62, "width": 100, "height": 38, "opacity": 0.7, "z_index": 4, "movement": "rise" },
+    { "media_path": "ai/storm-haze.png", "role": "atmosphere", "x": 0, "y": 0, "width": 100, "height": 100, "opacity": 0.35, "z_index": 5, "movement": "sway" }
+  ]
+}
+```
+Path layer harus menunjuk file yang benar-benar tersedia di `public/`. Ini menambahkan kemampuan komposisi renderer; generator aset otomatis multi-layer belum memisahkan satu prompt menjadi beberapa file layer secara otomatis.
 
 Registrasi dan review aset:
 
