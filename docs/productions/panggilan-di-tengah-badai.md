@@ -13,22 +13,22 @@ Kisah banjir pada masa Nabi Nuh AS, keberangkatan bahtera, panggilan kepada putr
 ## Naskah narasi per adegan
 
 1. **Banjir datang (6 detik)**  
-   Air bah datang. Hujan turun dengan deras, sementara air memancar dari bumi. Peristiwa besar yang telah diperingatkan Nabi Nuh pun tiba.
+   Air bah datang. Hujan tercurah, dan air memancar dari bumi.
 
 2. **Bahtera berlayar (8 detik)**  
-   Atas perintah Allah, Nabi Nuh dan orang-orang beriman naik ke bahtera. Dengan nama Allah, bahtera itu mulai berlayar.
+   Nabi Nuh menaikkan keluarga dan orang-orang beriman ke bahtera. Dengan nama Allah, bahtera pun berlayar.
 
 3. **Panggilan (9 detik)**  
-   Gelombang menjulang seperti gunung. Di tengah keadaan itu, Nabi Nuh memanggil putranya yang berada jauh dari bahtera, mengajaknya untuk ikut berlayar.
+   Gelombang menjulang seperti gunung. Dari bahtera, Nabi Nuh memanggil putranya dan mengajaknya naik.
 
 4. **Pilihan sang putra (8 detik)**  
-   Namun putranya menolak. Ia memilih mencari perlindungan di gunung, karena mengira tempat yang tinggi akan menyelamatkannya dari air bah.
+   Namun putranya menolak. Ia memilih gunung, mengira tempat tinggi itu dapat melindunginya.
 
 5. **Gelombang memisahkan (8 detik)**  
-   Tetapi gelombang besar memisahkan mereka. Putra itu pun termasuk di antara mereka yang tenggelam. Tidak ada perlindungan dari ketetapan Allah, kecuali bagi yang dirahmati-Nya.
+   Gelombang memisahkan mereka. Putranya tenggelam. Tiada pelindung dari ketetapan Allah, kecuali siapa yang dirahmati-Nya.
 
 6. **Gunung Judi (6 detik)**  
-   Kemudian Allah memerintahkan bumi menelan airnya dan langit berhenti mencurahkan hujan. Bahtera pun berlabuh di Gunung Judi. Kisah ini mengingatkan kita untuk taat dan berharap hanya kepada Allah.
+   Allah memerintahkan air surut. Bahtera berlabuh di Judi. Taatlah, dan berharaplah hanya kepada Allah.
 
 ## Pedoman visual wajib
 
