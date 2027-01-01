@@ -162,8 +162,30 @@ def _public_file(relative_path: str) -> Path:
 
 
 def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]:
-    """Resolve requested AI/library visuals; gracefully degrade AI scenes to procedural."""
+    """Resolve base visuals and scene-aware AI layers, reusing every cached asset."""
     warnings: list[str] = []
+    from .providers import FreeFirstImageRouter
+    from .visual_assets import plan_scene_layers, prompt_digest
+
+    router = None
+    generated_count = 0
+    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "24")))
+
+    def generate_cached(prompt: str, relative: str) -> str:
+        nonlocal router, generated_count
+        destination = _public_file(relative)
+        if destination.is_file() and destination.stat().st_size > 1024:
+            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        if generated_count >= max_assets:
+            raise RuntimeError(
+                f"Layered AI asset budget reached ({max_assets}); increase MAX_LAYERED_AI_ASSETS explicitly"
+            )
+        if router is None:
+            router = FreeFirstImageRouter()
+        generated_count += 1
+        generated = router.generate(prompt, destination)
+        return generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
     for scene in item.scenes:
         visual = scene.visual
         if visual.mode == "asset":
@@ -182,28 +204,50 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
                 shutil.copy2(source, destination)
             visual.media_path = f"assets/{visual.asset_ids[0]}-{source.name}"
             continue
+
+        if visual.mode != "ai":
+            continue
+
+        base_prompt = (visual.prompt or visual.brief) + (
+            ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
+            "safe crop margins, coherent environment, no text or watermark."
+        )
         if visual.media_path:
             media = _public_file(visual.media_path)
             if not media.is_file():
                 raise FileNotFoundError(f"Scene {scene.scene_id} media not found: {media}")
-            continue
-        if visual.mode == "ai":
-            prompt = (visual.prompt or visual.brief) + ". Vertical 9:16 composition, cinematic documentary realism, clear focal subject, safe crop margins, no text or watermark."
-            prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
-            relative = f"ai/{project_id}-{scene.scene_id}-{prompt_digest}.png"
-            destination = _public_file(relative)
-            if destination.is_file() and destination.stat().st_size > 1024:
-                visual.media_path = relative
-                continue
+        else:
+            digest = prompt_digest(base_prompt)
             try:
-                from .providers import FreeFirstImageRouter
-                generated = FreeFirstImageRouter().generate(prompt, destination)
-                visual.media_path = generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+                visual.media_path = generate_cached(
+                    base_prompt, f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
+                )
             except Exception as exc:
                 visual.mode = "procedural"
-                # Provider adapters redact credentials and bound HTTP diagnostics.
                 reason = " ".join(str(exc).split())[:500]
-                warnings.append(f"{scene.scene_id}: AI visual fallback to procedural: {reason}")
+                warnings.append(f"{scene.scene_id}: base AI visual fallback to procedural: {reason}")
+                continue
+
+        if visual.composition != "layered" or visual.layers:
+            continue
+
+        plans = plan_scene_layers(scene.scene_id, visual.brief, visual.prompt or visual.brief)
+        for plan in plans:
+            digest = prompt_digest(plan.prompt)
+            relative = f"ai/{project_id}-{scene.scene_id}-{plan.role}-{digest}.png"
+            try:
+                media_path = generate_cached(plan.prompt, relative)
+                visual.layers.append({
+                    "media_path": media_path,
+                    "role": plan.role,
+                    "x": plan.x, "y": plan.y,
+                    "width": plan.width, "height": plan.height,
+                    "opacity": plan.opacity, "z_index": plan.z_index,
+                    "movement": plan.movement, "blend_mode": plan.blend_mode,
+                })
+            except Exception as exc:
+                reason = " ".join(str(exc).split())[:350]
+                warnings.append(f"{scene.scene_id}/{plan.role}: layer skipped: {reason}")
     return warnings
 
 
@@ -289,6 +333,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     for scene in item.scenes:
         if scene.visual.media_path:
             referenced_media.add(scene.visual.media_path)
+        for layer in scene.visual.layers:
+            referenced_media.add(layer.media_path)
         for cue in scene.audio_cues:
             referenced_media.add(cue.media_path)
     if item.audio.music_path:
@@ -312,7 +358,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         cached_manifest = json.loads(visual_manifest.read_text(encoding="utf-8"))
         missing_media = [
             scene_id for scene_id, visual in cached_manifest.items()
-            if visual.get("media_path") and not _public_file(visual["media_path"]).is_file()
+            if (
+                (visual.get("media_path") and not _public_file(visual["media_path"]).is_file())
+                or any(
+                    not _public_file(layer["media_path"]).is_file()
+                    for layer in visual.get("layers", [])
+                )
+            )
         ]
         if missing_media:
             state.set_stage(job_id, "visuals", "FAILED", visual_input,
@@ -348,7 +400,11 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     def make_visuals() -> str:
         warnings.extend(_prepare_visuals(item, item.project_id, storage))
         manifest = {
-            scene.scene_id: {"mode": scene.visual.mode, "media_path": scene.visual.media_path}
+            scene.scene_id: {
+                "mode": scene.visual.mode,
+                "media_path": scene.visual.media_path,
+                "layers": [layer.model_dump(mode="json") for layer in scene.visual.layers],
+            }
             for scene in item.scenes
         }
         write_json(visual_manifest, manifest)
@@ -410,6 +466,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             resolved = manifest.get(scene.scene_id, {})
             scene.visual.mode = resolved.get("mode", scene.visual.mode)
             scene.visual.media_path = resolved.get("media_path")
+            scene.visual.layers = resolved.get("layers", [])
 
         audio_state = state.get_stage(job_id, "audio") or {}
         audio_uri = audio_state.get("output_uri", "")
