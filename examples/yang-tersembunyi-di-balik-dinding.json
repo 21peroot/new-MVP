@@ -7,12 +7,12 @@
     "width": 1080,
     "height": 1920,
     "fps": 30,
-    "duration_target_seconds": 45
+    "duration_target_seconds": 69
   },
   "scenes": [
     {
       "scene_id": "scene-01-kota-menolak",
-      "duration_frames": 210,
+      "duration_frames": 300,
       "narration": "Dalam perjalanan, Musa dan Khidr tiba di sebuah negeri. Mereka meminta jamuan, tetapi penduduknya menolak menerima keduanya.",
       "visual": {
         "mode": "procedural",
@@ -44,7 +44,7 @@
     },
     {
       "scene_id": "scene-02-dinding-miring",
-      "duration_frames": 210,
+      "duration_frames": 300,
       "narration": "Di kota itu, mereka menemukan sebuah dinding yang hampir roboh. Batu-batunya retak dan susunannya mulai miring.",
       "visual": {
         "mode": "procedural",
@@ -76,7 +76,7 @@
     },
     {
       "scene_id": "scene-03-memperbaiki-dinding",
-      "duration_frames": 240,
+      "duration_frames": 340,
       "narration": "Khidr kemudian menegakkan dan memperbaiki dinding itu. Ia menyusun kembali batu-batunya hingga dinding berdiri kokoh.",
       "visual": {
         "mode": "procedural",
@@ -108,7 +108,7 @@
     },
     {
       "scene_id": "scene-04-pertanyaan-musa",
-      "duration_frames": 210,
+      "duration_frames": 300,
       "narration": "Musa mempertanyakan tindakan itu. Mengapa Khidr tidak meminta upah atas pekerjaan yang telah dilakukannya?",
       "visual": {
         "mode": "procedural",
@@ -138,7 +138,7 @@
     },
     {
       "scene_id": "scene-05-rahasia-di-balik-dinding",
-      "duration_frames": 240,
+      "duration_frames": 340,
       "narration": "Khidr menjelaskan, dinding itu milik dua anak yatim. Di bawahnya tersimpan harta milik mereka, dan ayah mereka adalah orang saleh.",
       "visual": {
         "mode": "procedural",
@@ -171,7 +171,7 @@
     },
     {
       "scene_id": "scene-06-rahmat-dan-hikmah",
-      "duration_frames": 360,
+      "duration_frames": 490,
       "narration": "Allah menghendaki keduanya tumbuh dewasa lalu mengeluarkan simpanannya. Semua itu adalah rahmat dari Tuhanmu. Khidr menegaskan, ia tidak melakukannya atas kemauannya sendiri.",
       "visual": {
         "mode": "procedural",
