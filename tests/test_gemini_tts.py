@@ -199,3 +199,13 @@ def test_gemini_tts_router_fails_when_all_model_budgets_are_exhausted(tmp_path: 
     with pytest.raises(RuntimeError, match="exhausted"):
         router.synthesize("three", "Kore", tmp_path / "three.wav")
     assert calls == ["first", "second"]
+
+
+def test_gemini_tts_router_defaults_to_current_supported_models():
+    from engine.gemini_tts import GeminiTTSRouter
+
+    router = GeminiTTSRouter()
+    assert router.models == [
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.8-flash-tts",
+    ]
