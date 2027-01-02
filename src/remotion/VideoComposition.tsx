@@ -1,6 +1,7 @@
 import React from "react";
 import { FireStoryArtwork } from "./ApiYangMenjadiDinginArtwork";
 import { WallStoryArtwork } from "./YangTersembunyiDiBalikDindingArtwork";
+import { BatuDariLangitArtwork } from "./BatuDariLangitArtwork";
 import { CinematicFinish, cinematicCameraTransform } from "./CinematicCamera";
 import {
   AbsoluteFill,
@@ -285,6 +286,25 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
+
+const SurahEndingCard: React.FC<{frame:number}> = ({frame}) => {
+ const opacity=interpolate(frame,[0,18],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
+ const verses=[
+  "1. Tidakkah engkau (Nabi Muhammad) memperhatikan bagaimana Tuhanmu telah bertindak terhadap pasukan bergajah?",
+  "2. Bukankah Dia telah menjadikan tipu daya mereka itu sia-sia?",
+  "3. Dia mengirimkan kepada mereka burung yang berbondong-bondong.",
+  "4. Yang melempari mereka dengan batu dari tanah liat yang dibakar.",
+  "5. Sehingga Dia menjadikan mereka seperti daun-daun yang dimakan (ulat)."
+ ];
+ return <AbsoluteFill style={{background:"linear-gradient(155deg,#101d29 0%,#202a2c 55%,#493b2d 100%)",justifyContent:"center",padding:"100px 74px",opacity}}>
+  <div style={{position:"absolute",inset:28,border:"2px solid rgba(220,190,142,.45)",pointerEvents:"none"}}/>
+  <div style={{fontFamily:"Georgia,serif",fontSize:28,letterSpacing:5,color:"#d9bd8b",textAlign:"center",marginBottom:44}}>TERJEMAHAN</div>
+  <div style={{width:"100%",height:2,background:"rgba(217,189,139,.55)",marginBottom:38}}/>
+  {verses.map((verse,index)=><div key={index} style={{fontFamily:"Georgia,serif",fontSize:29,lineHeight:1.34,color:"#fff8e9",marginBottom:27,textAlign:"left",textShadow:"0 2px 10px rgba(0,0,0,.5)"}}>{verse}</div>)}
+  <div style={{width:"100%",height:2,background:"rgba(217,189,139,.55)",marginTop:12}}/>
+ </AbsoluteFill>;
+};
+
 const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean; crossfadeIn: boolean; audio?: Props["audio"] }> = ({ projectId,title,scene,index,isLast,crossfadeIn,audio }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
@@ -318,7 +338,7 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
       <AbsoluteFill style={{overflow:"hidden",top:-90,bottom:"auto",height:"calc(100% + 180px)",transform:cameraTransform,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
-          : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "yang-tersembunyi-di-balik-dinding" ? <WallStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
+          : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "yang-tersembunyi-di-balik-dinding" ? <WallStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "batu-dari-langit" ? (scene.scene_id.includes("ending-card") ? <SurahEndingCard frame={frame}/> : <BatuDariLangitArtwork sceneId={scene.scene_id} frame={frame}/>) : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
@@ -334,10 +354,10 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
             return <span key={wordIndex} style={highlighted?{color:"#fff7e9",WebkitTextStroke:"1.7px #f2cf83",textShadow:"0 0 9px rgba(242,207,131,.7),0 3px 18px rgba(0,0,0,.95)"}:{}}>{part}</span>;
           })}
         </div>:null}
-        {audio?.spectrum?.length?<div aria-label="Spektrum audio narasi" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:34,width:260,marginTop:18,opacity:.9}}>
+        {audio?.spectrum?.length&&!scene.scene_id.includes("ending-card")?<div aria-label="Spektrum audio narasi" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:34,width:260,marginTop:18,opacity:.9}}>
           {(audio.spectrum[Math.min(frame,audio.spectrum.length-1)]??[]).map((level,band)=><div key={band} style={{width:5,height:Math.max(3,Math.min(32,level*32)),borderRadius:5,background:"linear-gradient(180deg,#f4d79e,#75b8c1)",boxShadow:"0 0 8px rgba(117,184,193,.35)"}}/>)}
         </div>:null}
-        {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:18,letterSpacing:3,color:"#e9d2a2",marginTop:14}}> {projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : "QS. HUD  •  40—44"}</div>:null}
+        {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:18,letterSpacing:3,color:"#e9d2a2",marginTop:14}}> {projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : projectId === "batu-dari-langit" ? "QS. AL-FIL  •  1—5" : "QS. HUD  •  40—44"}</div>:null}
       </AbsoluteFill>
       
     </AbsoluteFill>

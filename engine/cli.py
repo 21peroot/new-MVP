@@ -442,6 +442,12 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         for scene_index, scene in enumerate(item.scenes):
             scene.narration_cues = []
             words = scene.narration.strip().split()
+            if not words:
+                # A silent end card is part of the video timeline, not a TTS request.
+                silence_samples = round(scene.duration_frames * sample_rate / item.output.fps)
+                combined.extend(bytes(silence_samples * 2))
+                total_samples += silence_samples
+                continue
             chunks = [" ".join(words[i:i + chunk_words]) for i in range(0, len(words), chunk_words)]
             scene_start = total_samples
             for chunk_index, chunk in enumerate(chunks):

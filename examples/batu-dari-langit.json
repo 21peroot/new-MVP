@@ -1,0 +1,267 @@
+{
+  "schema_version": "1.0",
+  "project_id": "batu-dari-langit",
+  "title": "Batu dari Langit",
+  "language": "id-ID",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "scenes": [
+    {
+      "scene_id": "scene-01-pasukan-dari-kejauhan",
+      "duration_frames": 180,
+      "narration": "Bayangkan sebuah pasukan besar bergerak melintasi gurun. Barisan prajurit memenuhi jalan. Senjata dan perlengkapan perang berkilauan diterpa matahari. Di antara mereka, berjalan hewan yang sangat besar dan menggetarkan siapa pun yang melihatnya. Gajah. Pasukan ini bukan datang untuk berdagang. Mereka membawa sebuah tujuan besar: menuju Makkah.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Pasukan besar melintasi gurun; gajah memimpin barisan",
+        "mood": "dramatic, tegang",
+        "weather": "debu gurun dan panas",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-02-kekuatan-gajah",
+      "duration_frames": 180,
+      "narration": "Di sana berdiri Ka'bah, rumah ibadah yang telah dimuliakan. Namun, sebuah kekuatan besar sedang bergerak untuk menghancurkannya. Dalam riwayat sejarah Islam, pemimpin ekspedisi ini dikenal dengan nama Abrahah.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Close-up gajah perang dan perlengkapan pasukan",
+        "mood": "epic, menggentarkan",
+        "weather": "angin gurun",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-03-makkah-dan-kaabah",
+      "duration_frames": 180,
+      "narration": "Ia merupakan penguasa di Yaman. Dikisahkan, ia membangun sebuah gereja besar dan ingin menjadikan tempat itu sebagai pusat perhatian masyarakat Arab. Namun, Ka'bah tetap memiliki kedudukan istimewa di hati bangsa Arab.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Lembah Makkah kuno dan Ka'bah sebagai pusat pandangan",
+        "mood": "tenang, khidmat",
+        "weather": "udara pagi",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-04-ambisi-abrahah",
+      "duration_frames": 180,
+      "narration": "Ambisi itu kemudian berubah menjadi ancaman. Abrahah mengerahkan pasukan besar, termasuk gajah-gajah perang, dan bergerak menuju Makkah.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Bangunan besar di Yaman dan siluet penguasa dari belakang",
+        "mood": "berat, ambisius",
+        "weather": "angin dan debu",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-05-perjalanan-menuju-makkah",
+      "duration_frames": 180,
+      "narration": "Pasukan terus mendekat. Debu mengepul di sepanjang perjalanan. Barisan prajurit memenuhi cakrawala. Kekuatan mereka tampak menggentarkan.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Barisan panjang prajurit dan gajah melintasi jalur gurun",
+        "mood": "epic, tegang",
+        "weather": "debu tebal",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-06-lembah-dalam-ancaman",
+      "duration_frames": 180,
+      "narration": "Bayangkan ketegangan yang menyelimuti lembah Makkah ketika pasukan itu semakin dekat. Penduduk tidak memiliki kekuatan yang sebanding untuk menghadapi mereka. Apa yang dapat dilakukan manusia ketika berhadapan dengan kekuatan sebesar itu?",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Ka'bah di lembah dengan pasukan mendekat dari kejauhan",
+        "mood": "cemas, mencekam",
+        "weather": "awan berat dan debu",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-07-rencana-yang-sia-sia",
+      "duration_frames": 180,
+      "narration": "Allah kemudian mengabadikan peristiwa ini dalam Surah Al-Fil. Tidakkah engkau memperhatikan bagaimana Tuhanmu telah bertindak terhadap pasukan bergajah? Bukankah Dia telah menjadikan tipu daya mereka sia-sia?",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Gajah tertahan dan barisan pasukan kehilangan keteraturan",
+        "mood": "dramatic, tegang",
+        "weather": "awan gelap dan angin",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-08-burung-berbondong",
+      "duration_frames": 180,
+      "narration": "Ketika rencana pasukan itu tidak akan mencapai tujuannya, datanglah pertolongan Allah. Al-Qur'an menyebutkan bahwa Allah mengirimkan burung-burung secara berbondong-bondong. Dari kejauhan, kawanan burung memenuhi langit.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Kawanan burung memenuhi langit di atas pasukan",
+        "mood": "misterius, dahsyat",
+        "weather": "langit gelap",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-09-batu-dari-sijjil",
+      "duration_frames": 180,
+      "narration": "Jumlahnya tampak banyak. Gerakannya datang dari berbagai arah. Dan setiap burung membawa batu dari sijjil. Batu-batu itu kemudian dilemparkan kepada pasukan tersebut.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Batu-batu kecil jatuh dari langit di antara kawanan burung",
+        "mood": "klimaks, dramatis",
+        "weather": "debu dan angin kencang",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-10-pasukan-porak-poranda",
+      "duration_frames": 180,
+      "narration": "Pasukan yang sebelumnya tampak begitu kuat kini menghadapi sesuatu yang tidak mampu mereka kendalikan. Kekuatan manusia tidak dapat menahan ketetapan Allah. Al-Qur'an menggambarkan akhir mereka dengan perumpamaan yang sangat kuat.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Pasukan tercerai-berai dan perlengkapan perang berserakan tanpa kekerasan grafis",
+        "mood": "suram, mengguncang",
+        "weather": "debu pekat",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-11-seperti-daun-dimakan",
+      "duration_frames": 180,
+      "narration": "Mereka dijadikan seperti daun-daun yang dimakan. Pasukan yang datang dengan kesombongan dan kekuatan besar akhirnya gagal mencapai tujuannya. Tipu daya mereka tidak menyelamatkan mereka. Jumlah pasukan tidak menolong mereka. Gajah-gajah tidak menjadikan mereka tak terkalahkan.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Daun kering berlubang dan serpihannya terbawa angin",
+        "mood": "simbolis, reflektif",
+        "weather": "angin lembut",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-12-kekuasaan-allah",
+      "duration_frames": 180,
+      "narration": "Surah Al-Fil bukan sekadar kisah tentang pasukan bergajah. Ia adalah pengingat bahwa kekuatan sebesar apa pun tetap berada di bawah kekuasaan Allah. Manusia boleh menyusun rencana. Manusia boleh mengumpulkan kekuatan. Namun, tidak ada yang dapat mengalahkan ketetapan-Nya. Sebab, ketika Allah menghendaki sesuatu, tidak ada satu pun kekuatan yang mampu menghalangi-Nya. Batu dari langit. Sebuah peristiwa yang mengingatkan manusia tentang betapa kecilnya kekuatan makhluk di hadapan kekuasaan Sang Pencipta.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Ka'bah di lembah Makkah saat fajar, suasana tenang dan agung",
+        "mood": "damai, reflektif",
+        "weather": "cahaya fajar",
+        "media_path": null,
+        "composition": "single"
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-13-ending-card-al-fil",
+      "duration_frames": 120,
+      "narration": "",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Kartu penutup terjemahan Surah Al-Fil",
+        "mood": "calm, reflective",
+        "weather": "quiet"
+      },
+      "camera": {
+        "movement": "static"
+      },
+      "on_screen_text": [],
+      "transition_out": "cut",
+      "audio_cues": []
+    }
+  ],
+  "audio": {
+    "narration_path": null,
+    "music_path": null,
+    "voice": "id-ID-ArdiNeural"
+  },
+  "approval": {
+    "script": "approved",
+    "final": "pending"
+  }
+}
