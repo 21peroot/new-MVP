@@ -381,7 +381,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         existing_audio = _public_file(item.audio.narration_path)
         if existing_audio.is_file():
             audio_input = checksum(audio_input, sha256_file(existing_audio))
-    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v3-narration-driven")
+    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v4-narration-spectrum-crossfade")
     renderer_sources = sorted((ROOT / "src" / "remotion").glob("**/*"))
     renderer_signatures = {
         path.relative_to(ROOT).as_posix(): sha256_file(path)
@@ -391,7 +391,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         timeline_input,
         sha256_file(ROOT / "package.json"),
         json.dumps(renderer_signatures, sort_keys=True),
-        "renderer-v4-cinematic-cue-sync",
+        "renderer-v5-cinematic-audio-spectrum",
     )
     # File metadata makes QC rerun when a cached MP4 is externally replaced or
     # modified, even if its render inputs have not changed.
@@ -515,7 +515,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                         ))
                     combined.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
-                overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
+                overlap = 36 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
                 scene.duration_frames = max(1, scene_audio_frames + overlap)
 
             with wave.open(str(audio_path), "wb") as wav:
@@ -552,6 +552,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             music_path = _public_file(item.audio.music_path)
             if not music_path.is_file():
                 raise FileNotFoundError(f"Music audio file not found: {music_path}")
+        from .audio_analysis import analyze_audio_spectrum
+        item.audio.spectrum = analyze_audio_spectrum(audio_path, item.output.fps)
         for scene in item.scenes:
             for cue in scene.audio_cues:
                 cue_path = _public_file(cue.media_path)
