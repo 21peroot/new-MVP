@@ -425,105 +425,94 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             narration_path_holder["path"] = tone_path
             return uri(tone_path)
 
-        if item.audio.narration_path:
-            audio_path = _public_file(item.audio.narration_path)
-            if not audio_path.is_file():
-                raise FileNotFoundError(f"Narration audio file not found: {audio_path}")
-            # Existing externally supplied audio has no verified chunk alignment.
-            item.fit_timeline_to_audio(float(subprocess.run(
-                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
-                check=True, capture_output=True, text=True,
-            ).stdout.strip()))
-        else:
-            import hashlib
-            import wave
-            from .edge_tts import EdgeTTSProvider
+        import hashlib
+        import wave
+        from .edge_tts import EdgeTTSProvider
 
-            provider = EdgeTTSProvider()
-            audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
-            audio_path.parent.mkdir(parents=True, exist_ok=True)
-            temp_dir = audio_path.parent / f"{item.project_id}-edge-chunks"
-            temp_dir.mkdir(parents=True, exist_ok=True)
-            sample_rate = 24000
-            combined = bytearray()
-            total_samples = 0
-            chunk_words = max(7, min(24, int(os.getenv("EDGE_TTS_CHUNK_WORDS", "16"))))
+        provider = EdgeTTSProvider()
+        audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
+        audio_path.parent.mkdir(parents=True, exist_ok=True)
+        temp_dir = audio_path.parent / f"{item.project_id}-edge-chunks"
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        sample_rate = 24000
+        combined = bytearray()
+        total_samples = 0
+        chunk_words = max(7, min(24, int(os.getenv("EDGE_TTS_CHUNK_WORDS", "16"))))
 
-            for scene_index, scene in enumerate(item.scenes):
-                scene.narration_cues = []
-                words = scene.narration.strip().split()
-                chunks = [" ".join(words[i:i + chunk_words]) for i in range(0, len(words), chunk_words)]
-                scene_start = total_samples
-                for chunk_index, chunk in enumerate(chunks):
-                    key = hashlib.sha256(
-                        f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{os.getenv('EDGE_TTS_VOICE','id-ID-GadisNeural')}".encode("utf-8")
-                    ).hexdigest()[:16]
-                    chunk_path = temp_dir / f"scene-{scene_index:02d}-{chunk_index:03d}-{key}.wav"
-                    boundary_path = chunk_path.with_suffix(".words.json")
-                    valid = False
-                    if chunk_path.is_file() and chunk_path.stat().st_size > 44:
-                        try:
-                            with wave.open(str(chunk_path), "rb") as wav:
-                                valid = (wav.getnchannels() == 1 and wav.getsampwidth() == 2
-                                         and wav.getframerate() == sample_rate and wav.getnframes() > 0)
-                        except (wave.Error, EOFError):
-                            valid = False
-                    if not valid or not boundary_path.is_file():
-                        boundaries = provider.synthesize_with_word_boundaries(chunk, item.audio.voice, chunk_path)
-                        boundary_path.write_text(json.dumps(boundaries, ensure_ascii=False), encoding="utf-8")
-                    else:
-                        boundaries = json.loads(boundary_path.read_text(encoding="utf-8"))
-                    with wave.open(str(chunk_path), "rb") as wav:
-                        if (wav.getnchannels() != 1 or wav.getsampwidth() != 2
-                                or wav.getframerate() != sample_rate or wav.getnframes() <= 0):
-                            raise RuntimeError(f"Invalid Edge TTS chunk audio: {chunk_path.name}")
-                        frames = wav.readframes(wav.getnframes())
-                    chunk_samples = len(frames) // 2
-                    start_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
-                    total_samples += chunk_samples
-                    end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
-                    chunk_end = max(start_frame + 1, end_frame)
-                    if boundaries:
-                        word_cues = [
-                            (int(boundary["offset_ms"]), int(boundary["duration_ms"]), str(boundary["text"]))
-                            for boundary in boundaries
-                        ]
-                    else:
-                        fallback_words = chunk.split()
-                        weights = [max(1, len(word.strip(".,!?;:"))) for word in fallback_words]
-                        total_weight = sum(weights) or 1
-                        consumed = 0
-                        word_cues = []
-                        for word_index, (word, weight) in enumerate(zip(fallback_words, weights)):
-                            word_offset = round((chunk_end - start_frame) * consumed / total_weight * 1000 / item.output.fps)
-                            consumed += weight
-                            word_finish = (chunk_end - start_frame if word_index == len(fallback_words) - 1 else
-                                           round((chunk_end - start_frame) * consumed / total_weight))
-                            word_duration = max(1, round(word_finish * 1000 / item.output.fps) - word_offset)
-                            word_cues.append((word_offset, word_duration, word))
-                    for offset_ms, duration_ms, spoken_word in word_cues:
-                        word_start = start_frame + round(offset_ms * item.output.fps / 1000)
-                        word_end = start_frame + round((offset_ms + duration_ms) * item.output.fps / 1000)
-                        word_start = max(start_frame, min(chunk_end - 1, word_start))
-                        word_end = max(word_start + 1, min(chunk_end, word_end))
-                        scene.narration_cues.append(NarrationCue(
-                            start_frame=word_start,
-                            end_frame=word_end,
-                            text=chunk,
-                            highlight=spoken_word,
-                        ))
-                    combined.extend(frames)
-                scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
-                overlap = 36 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
-                scene.duration_frames = max(1, scene_audio_frames + overlap)
+        for scene_index, scene in enumerate(item.scenes):
+            scene.narration_cues = []
+            words = scene.narration.strip().split()
+            chunks = [" ".join(words[i:i + chunk_words]) for i in range(0, len(words), chunk_words)]
+            scene_start = total_samples
+            for chunk_index, chunk in enumerate(chunks):
+                key = hashlib.sha256(
+                    f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{os.getenv('EDGE_TTS_VOICE','id-ID-GadisNeural')}".encode("utf-8")
+                ).hexdigest()[:16]
+                chunk_path = temp_dir / f"scene-{scene_index:02d}-{chunk_index:03d}-{key}.wav"
+                boundary_path = chunk_path.with_suffix(".words.json")
+                valid = False
+                if chunk_path.is_file() and chunk_path.stat().st_size > 44:
+                    try:
+                        with wave.open(str(chunk_path), "rb") as wav:
+                            valid = (wav.getnchannels() == 1 and wav.getsampwidth() == 2
+                                     and wav.getframerate() == sample_rate and wav.getnframes() > 0)
+                    except (wave.Error, EOFError):
+                        valid = False
+                if not valid or not boundary_path.is_file():
+                    boundaries = provider.synthesize_with_word_boundaries(chunk, item.audio.voice, chunk_path)
+                    boundary_path.write_text(json.dumps(boundaries, ensure_ascii=False), encoding="utf-8")
+                else:
+                    boundaries = json.loads(boundary_path.read_text(encoding="utf-8"))
+                with wave.open(str(chunk_path), "rb") as wav:
+                    if (wav.getnchannels() != 1 or wav.getsampwidth() != 2
+                            or wav.getframerate() != sample_rate or wav.getnframes() <= 0):
+                        raise RuntimeError(f"Invalid Edge TTS chunk audio: {chunk_path.name}")
+                    frames = wav.readframes(wav.getnframes())
+                chunk_samples = len(frames) // 2
+                start_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
+                total_samples += chunk_samples
+                end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
+                chunk_end = max(start_frame + 1, end_frame)
+                if boundaries:
+                    word_cues = [
+                        (int(boundary["offset_ms"]), int(boundary["duration_ms"]), str(boundary["text"]))
+                        for boundary in boundaries
+                    ]
+                else:
+                    fallback_words = chunk.split()
+                    weights = [max(1, len(word.strip(".,!?;:"))) for word in fallback_words]
+                    total_weight = sum(weights) or 1
+                    consumed = 0
+                    word_cues = []
+                    for word_index, (word, weight) in enumerate(zip(fallback_words, weights)):
+                        word_offset = round((chunk_end - start_frame) * consumed / total_weight * 1000 / item.output.fps)
+                        consumed += weight
+                        word_finish = (chunk_end - start_frame if word_index == len(fallback_words) - 1 else
+                                       round((chunk_end - start_frame) * consumed / total_weight))
+                        word_duration = max(1, round(word_finish * 1000 / item.output.fps) - word_offset)
+                        word_cues.append((word_offset, word_duration, word))
+                for offset_ms, duration_ms, spoken_word in word_cues:
+                    word_start = start_frame + round(offset_ms * item.output.fps / 1000)
+                    word_end = start_frame + round((offset_ms + duration_ms) * item.output.fps / 1000)
+                    word_start = max(start_frame, min(chunk_end - 1, word_start))
+                    word_end = max(word_start + 1, min(chunk_end, word_end))
+                    scene.narration_cues.append(NarrationCue(
+                        start_frame=word_start,
+                        end_frame=word_end,
+                        text=chunk,
+                        highlight=spoken_word,
+                    ))
+                combined.extend(frames)
+            scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
+            overlap = 36 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
+            scene.duration_frames = max(1, scene_audio_frames + overlap)
 
-            with wave.open(str(audio_path), "wb") as wav:
-                wav.setnchannels(1)
-                wav.setsampwidth(2)
-                wav.setframerate(sample_rate)
-                wav.writeframes(bytes(combined))
-            narration_path_holder["chunk_aligned"] = True
+        with wave.open(str(audio_path), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(sample_rate)
+            wav.writeframes(bytes(combined))
+        narration_path_holder["chunk_aligned"] = True
 
         narration_path_holder["path"] = audio_path
         return uri(audio_path)
