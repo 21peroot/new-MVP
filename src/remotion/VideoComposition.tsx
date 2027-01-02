@@ -294,7 +294,7 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   // Keep the outgoing scene fully opaque; the incoming scene dissolves over it.
   const sceneOpacity=fadeIn;
-  const words=(scene.narration??"").trim().split(/\\s+/).filter(Boolean);
+  const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
   const fallbackChunks:string[]=[];
   for(let i=0;i<words.length;i+=7) fallbackChunks.push(words.slice(i,i+7).join(" "));
   const alignedCues=scene.narration_cues??[];
