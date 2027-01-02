@@ -327,8 +327,8 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
         {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?48:34,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:12,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
         {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
           textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:interpolate(localProgress,[0,.12,.9,1],[0,1,1,0.94],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}),transform:`translateY(${interpolate(localProgress,[0,.16],[18,0],{extrapolateRight:"clamp"})}px)`}}>
-          {caption.split(/(\\s+)/).map((part,wordIndex)=>{
-            const normalized=part.trim().toLocaleLowerCase("id-ID").replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu,"");
+          {caption.split(/(\s+)/).map((part,wordIndex)=>{
+            const normalized=part.trim().toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
             const highlighted=!!activeWord&&normalized===activeWord;
             return <span key={wordIndex} style={highlighted?{color:"#17202a",background:"#f2cf83",borderRadius:5,padding:"0 3px",boxShadow:"0 0 14px rgba(242,207,131,.48)"}:{}}>{part}</span>;
           })}
