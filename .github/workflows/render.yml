@@ -1,11 +1,6 @@
 name: Cloud Render
 on:
   workflow_dispatch:
-    inputs:
-      project_file:
-        description: Project JSON path in repository
-        required: true
-        default: examples/sample-project.json
 permissions:
   contents: read
 concurrency:
@@ -47,13 +42,12 @@ jobs:
           KLING_API_KEY: ${{ secrets.KLING_API_KEY }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
           HEYGEN_API_KEY: ${{ secrets.HEYGEN_API_KEY }}
-          PROJECT_FILE: ${{ inputs.project_file }}
-          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+           S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           S3_REGION: ${{ vars.S3_REGION || 'auto' }}
-        run: video-engine render "$PROJECT_FILE" --storage storage
+        run: video-engine render "examples/yang-tersembunyi-di-balik-dinding.json" --storage storage
       - name: Persist outputs to configured S3-compatible storage
         if: ${{ env.S3_BUCKET != '' && env.S3_ACCESS_KEY_ID != '' && env.S3_SECRET_ACCESS_KEY != '' }}
         run: |
