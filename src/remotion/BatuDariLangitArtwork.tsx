@@ -52,6 +52,33 @@ const Tents:React.FC<{frame:number;count?:number}>=({frame,count=5})=><g>{Array.
 const Palms:React.FC<{frame:number}>=({frame})=><g>{[-35,1030].map((x,i)=><g key={i} transform={"translate("+x+" "+(1420+Math.sin(frame/18+i)*3)+")"}><path d="M0 0 Q-30 -170 12 -320" stroke="#40372b" strokeWidth="24" fill="none"/>{Array.from({length:7},(_,j)=><path key={j} d={"M10 -300 Q"+(-100+j*32)+" "+(-370-j%2*18)+" "+(-150+j*48)+" -330"} stroke="#45513b" strokeWidth="19" fill="none" strokeLinecap="round"/>)}</g>)}</g>;
 const RockField:React.FC<{frame:number;count?:number}>=({frame,count=38})=><g>{Array.from({length:count},(_,i)=>{const x=(i*137)%1120,y=1480+(i*71)%380;return <path key={i} d={"M"+x+" "+y+" l"+(10+i%5*5)+" -"+(8+i%4*4)+" l"+(18+i%6*4)+" 9 l-8 17 l-22 2Z"} fill={i%2?"#78634a":"#9a805e"} stroke="#c5a77e" strokeWidth="2" opacity=".7"/>})}</g>;
 const SkyClouds:React.FC<{frame:number;heavy?:boolean}>=({frame,heavy=false})=><g opacity={heavy?0.5:0.32} fill={heavy?"#263541":"#eee0c4"}>{Array.from({length:heavy?7:5},(_,i)=><path key={i} d={"M"+(-100+i*210+Math.sin(frame/50+i)*22)+" "+(350+i%3*105)+" q75 -85 150 0 q75 -65 145 10 l0 65 l-300 0Z"}/>)}</g>;
+
+const NarrativeShotDetail:React.FC<{sceneId:string;shotIndex:number;frame:number}>=({sceneId,shotIndex,frame})=>{
+ const t=frame;
+ const scene=sceneId;
+ const detail=shotIndex%4;
+ const glow=<defs><radialGradient id="shotGlow"><stop stopColor="#f8d9a2" stopOpacity=".72"/><stop offset="1" stopColor="#f8d9a2" stopOpacity="0"/></radialGradient></defs>;
+ if(scene.includes("pasukan-dari-kejauhan")) return <g>
+  {detail===0?<g><path d="M0 1190 Q280 1030 560 1180 T1080 1120" fill="none" stroke="#d7b17a" strokeWidth="5" opacity=".5"/><Elephant frame={t} x={560} y={1250} scale={1.42}/></g>:detail===1?<g><Soldiers frame={t} count={9} scale={1.5}/><Banners frame={t} count={7}/></g>:detail===2?<g><Elephant frame={t} x={760} y={1240} scale={1.7}/><Dust frame={t} count={70}/></g>:<g><path d="M0 1300 Q270 1170 540 1310 T1080 1270" fill="none" stroke="#e0bc8a" strokeWidth="16" opacity=".45"/><Soldiers frame={t} count={24} scale={.82}/></g>}
+ </g>;
+ if(scene.includes("kaabah-di-hadapan-mereka")) return <g>
+  {detail===0?<g><Kaaba frame={t} scale={1.55}/><circle cx="540" cy="1060" r="500" fill="url(#shotGlow)" opacity=".28"/></g>:detail===1?<g><path d="M0 760 L1080 760 M0 820 L1080 820" stroke="#c5a477" strokeWidth="8" opacity=".3"/><Kaaba frame={t} scale={.9}/><Palms frame={t}/></g>:<g><Kaaba frame={t} scale={1.28}/><Dust frame={t} count={26}/></g>}
+ </g>;
+ if(scene.includes("ambisi-abrahah")) return <g>
+  {detail===0?<g><path d="M130 1120 L130 720 L540 500 L950 720 L950 1120Z" fill="#332d29" stroke="#d0ad7b" strokeWidth="14"/><path d="M420 1120 L420 890 Q540 700 660 890 L660 1120Z" fill="#101619"/><circle cx="540" cy="600" r="170" fill="url(#shotGlow)" opacity=".25"/></g>:detail===1?<g><path d="M480 1060 L465 1320 L620 1320 L600 1060Z" fill="#161a1b"/><circle cx="540" cy="965" r="88" fill="#111719"/><path d="M450 1010 L350 1190 M590 1010 L710 1190" stroke="#15191b" strokeWidth="42" strokeLinecap="round"/><path d="M280 780 L800 780" stroke="#d2b184" strokeWidth="8" opacity=".55"/></g>:detail===2?<g><path d="M260 980 L820 980 L820 1100 L260 1100Z" fill="#6a5138" stroke="#d8b47e" strokeWidth="8"/><path d="M330 930 L750 930" stroke="#e6c994" strokeWidth="6"/><path d="M540 925 L540 1080" stroke="#d8b47e" strokeWidth="5"/><circle cx="540" cy="920" r="130" fill="url(#shotGlow)" opacity=".18"/></g>:<g><Banners frame={t} count={11}/><Dust frame={t} count={35}/></g>}
+ </g>;
+ if(scene.includes("pasukan-dikerahkan")||scene.includes("perjalanan-menuju-makkah")) return <g>
+  {detail===0?<g><Soldiers frame={t} count={24} scale={1.25}/><Banners frame={t} count={12}/></g>:detail===1?<g><Elephant frame={t} x={560} y={1280} scale={1.55}/><Soldiers frame={t} count={10} scale={.7}/></g>:detail===2?<g><path d="M0 1410 Q250 1270 540 1400 T1080 1360" fill="none" stroke="#e2c18f" strokeWidth="24" opacity=".55"/><Elephant frame={t} x={790} y={1220} scale={1.15}/><Dust frame={t} count={78}/></g>:<g><Banners frame={t} count={15}/><Soldiers frame={t} count={18} scale={.9}/></g>}
+ </g>;
+ if(scene.includes("lembah-dalam-ancaman")) return <g>{detail===0?<Kaaba frame={t} scale={1.28}/>:detail===1?<g><Soldiers frame={t} count={25} scale={1.2}/><Elephant frame={t} x={820} y={1230} scale={1.1}/></g>:<g><path d="M0 880 Q260 700 540 870 T1080 820" stroke="#17232d" strokeWidth="120" fill="none" opacity=".65"/><Kaaba frame={t} scale={.82}/></g>}</g>;
+ if(scene.includes("rencana-yang-sia-sia")) return <g>{detail===0?<Elephant frame={t} x={550} y={1250} scale={1.65} halted/>:detail===1?<g><Elephant frame={t} x={790} y={1270} scale={1.25} halted/><Soldiers frame={t} count={12}/></g>:detail===2?<g><path d="M540 1050 Q460 900 400 820 M540 1050 Q620 900 690 820" stroke="#b9a17e" strokeWidth="18" fill="none"/><Elephant frame={t} x={540} y={1260} scale={1.2} halted/></g>:<g><Banners frame={t} count={9}/><Dust frame={t} count={55}/></g>}</g>;
+ if(scene.includes("burung-berbondong")) return <g>{detail===0?<Flock frame={t} dense/>:detail===1?<g><Flock frame={t} dense/><path d="M0 500 Q540 280 1080 500" stroke="#d6d5c9" strokeWidth="4" fill="none" opacity=".5"/></g>:detail===2?<g>{Array.from({length:16},(_,i)=><Bird key={i} x={160+(i%4)*250} y={260+Math.floor(i/4)*155} s={1.05} frame={t} p={i}/>)}</g>:<g><Flock frame={t} dense/><Soldiers frame={t} count={15} scale={.8}/></g>}</g>;
+ if(scene.includes("batu-dari-sijjil")) return <g>{detail===0?<Stones frame={t}/>:detail===1?<g><Flock frame={t} dense/><Stones frame={t}/></g>:detail===2?<g>{Array.from({length:12},(_,i)=><g key={i} transform={"translate("+(100+i*78)+" "+(250+(i%3)*100)+") rotate("+(t*5+i*24)+")"}><path d="M-22 -15 L8 -30 L28 0 L9 28 L-18 20Z" fill="#c6a47a" stroke="#f1d4a4" strokeWidth="5"/></g>)}</g>:<g><Stones frame={t}/><Dust frame={t} count={90}/></g>}</g>;
+ if(scene.includes("pasukan-porak-poranda")) return <g>{detail===0?<g><Soldiers frame={t} count={25} scale={1.25}/><Dust frame={t} count={90}/></g>:detail===1?<g><Banners frame={t} count={13}/><RockField frame={t} count={60}/></g>:<g><path d="M80 1410 L270 1270 L440 1410 M650 1400 L830 1240 L1020 1400" stroke="#8b765a" strokeWidth="18" fill="none"/><Dust frame={t} count={110}/></g>}</g>;
+ if(scene.includes("seperti-daun-dimakan")) return <g>{detail===0?<DryLeaves frame={t}/>:detail===1?<g>{Array.from({length:14},(_,i)=><path key={i} d={"M"+(120+i*62)+" "+(700+(i%3)*130)+" q-60 -90 -18 -170 q65 24 18 170Z"} fill="#725a38" stroke="#c5a477" strokeWidth="4" opacity=".85"/>)}</g>:<g><DryLeaves frame={t}/><Dust frame={t} count={45}/></g>}</g>;
+ return <g>{detail===0?<Kaaba frame={t} scale={1.25}/>:detail===1?<g><Palms frame={t}/><Kaaba frame={t} scale={.92}/></g>:<g><circle cx="780" cy="450" r="360" fill="url(#shotGlow)" opacity=".4"/><Kaaba frame={t} scale={1.08}/></g>}</g>;
+};
+
 export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame,duration})=>{
  const opening=sceneId.includes("pasukan-dari-kejauhan"),elephantScene=sceneId.includes("kekuatan-gajah"),mecca=sceneId.includes("makkah-dan-kaabah")||sceneId.includes("kaabah-di-hadapan-mereka"),abrahah=sceneId.includes("ambisi-abrahah"),march=sceneId.includes("perjalanan-menuju-makkah")||sceneId.includes("pasukan-dikerahkan"),threat=sceneId.includes("lembah-dalam-ancaman"),halted=sceneId.includes("rencana-yang-sia-sia"),birds=sceneId.includes("burung-berbondong"),stones=sceneId.includes("batu-dari-sijjil"),aftermath=sceneId.includes("pasukan-porak-poranda"),leaves=sceneId.includes("seperti-daun-dimakan"),dawn=sceneId.includes("kekuasaan-allah");
  const shotPlans:Record<string,{at:number;transform:string}[]> = {
@@ -127,6 +154,7 @@ export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame,duration})=>{
  const progress=frame/durationFrames;
  let shot=plan[0];
  for(const candidate of plan){if(progress>=candidate.at)shot=candidate;else break;}
+ const shotIndex=Math.max(0,plan.indexOf(shot));
  const shotTransform=shot.transform;
  const calm=mecca||dawn||leaves,skyTop=calm?"#87969a":abrahah?"#5b4b43":birds||stones||aftermath?"#263e50":"#526879",skyBottom=calm?"#e8bd87":abrahah?"#b17d54":"#b18b65";
  return <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" style={{width:"100%",height:"100%",display:"block"}}>
@@ -146,6 +174,6 @@ export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame,duration})=>{
  {aftermath?<g><SkyClouds frame={frame} heavy/><Soldiers frame={frame} count={24} scale={.92}/><Banners frame={frame} count={11}/><RockField frame={frame} count={52}/><path d="M70 1490 L150 1430 L230 1490 L230 1540 L70 1540Z M760 1450 L830 1380 L920 1450 L920 1510 L760 1510Z" fill="#39342e" stroke="#ad916b" strokeWidth="8"/><path d="M200 1260 L220 990 M880 1290 L900 1000" stroke="#a1845e" strokeWidth="9"/><Dust frame={frame} count={90}/></g>:null}
  {leaves?<g><SkyClouds frame={frame}/><DryLeaves frame={frame}/><RockField frame={frame} count={20}/><Dust frame={frame} count={20}/></g>:null}
  {dawn?<g><SkyClouds frame={frame}/><Palms frame={frame}/><Kaaba frame={frame} scale={1.02}/><path d="M0 500 L300 1500 M180 500 L430 1500 M850 500 L650 1500 M1050 500 L790 1500" stroke="#f5d6a0" strokeWidth="34" opacity=".09"/><circle cx="780" cy="450" r="230" fill="url(#filSun)" opacity=".65"/><Dust frame={frame} count={25}/></g>:null}
- </g></g><rect width="1080" height="1920" fill="none" stroke="#e7d5b5" strokeOpacity=".18" strokeWidth="18"/>
+ <NarrativeShotDetail sceneId={sceneId} shotIndex={shotIndex} frame={frame}/></g></g><rect width="1080" height="1920" fill="none" stroke="#e7d5b5" strokeOpacity=".18" strokeWidth="18"/>
  </svg>;
 };
