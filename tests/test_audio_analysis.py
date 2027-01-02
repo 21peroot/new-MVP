@@ -1,9 +1,11 @@
+import math
+
 from engine.audio_analysis import spectrum_from_samples
 
 
 def test_audio_spectrum_tracks_real_sample_levels():
     silence = [0] * 1600
-    loud = [int(12000 * __import__("math").sin(2 * __import__("math").pi * 440 * i / 24000))
+    loud = [int(12000 * math.sin(2 * math.pi * 440 * i / 24000))
             for i in range(1600)]
     silent_spectrum = spectrum_from_samples(silence, 24000, 30)
     loud_spectrum = spectrum_from_samples(loud, 24000, 30)
