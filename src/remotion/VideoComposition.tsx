@@ -329,7 +329,7 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
           <div style={{width:Math.min(210,caption.length*4.1),height:3,background:"linear-gradient(90deg,#e6c58d,transparent)",marginTop:7,transform:"rotate(-1.4deg)",transformOrigin:"left"}}/>
         </div>:null}
         <div style={{height:3,width:"100%",marginTop:30,background:"rgba(255,255,255,.2)"}}><div style={{height:3,width:`${progress*100}%`,background:"#c6a878"}}/></div>
-        <div style={{fontFamily:"Arial,sans-serif",fontSize:16,letterSpacing:4,color:"rgba(255,255,255,.5)",marginTop:17}}>{projectId === "api-yang-menjadi-dingin" ? "SURAH AL-ANBIYA  •  68—70" : "SURAH HUD  •  40—44"}</div>
+        <div style={{fontFamily:"Arial,sans-serif",fontSize:16,letterSpacing:4,color:"rgba(255,255,255,.5)",marginTop:17}}>{projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : "QS. HUD  •  40—44"}</div>
       </AbsoluteFill>
       
     </AbsoluteFill>

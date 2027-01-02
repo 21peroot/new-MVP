@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 import typer
 from rich import print
-from .models import Project
+from .models import Project, NarrationCue
 from .storage import ensure_project_dirs, write_json, sha256_file
 from .state import StateStore
 from .qc import run_qc
