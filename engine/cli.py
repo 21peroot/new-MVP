@@ -456,6 +456,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                         f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{os.getenv('EDGE_TTS_VOICE','id-ID-GadisNeural')}".encode("utf-8")
                     ).hexdigest()[:16]
                     chunk_path = temp_dir / f"scene-{scene_index:02d}-{chunk_index:03d}-{key}.wav"
+                    boundary_path = chunk_path.with_suffix(".words.json")
                     valid = False
                     if chunk_path.is_file() and chunk_path.stat().st_size > 44:
                         try:
@@ -464,8 +465,11 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                                          and wav.getframerate() == sample_rate and wav.getnframes() > 0)
                         except (wave.Error, EOFError):
                             valid = False
-                    if not valid:
-                        provider.synthesize(chunk, item.audio.voice, chunk_path)
+                    if not valid or not boundary_path.is_file():
+                        boundaries = provider.synthesize_with_word_boundaries(chunk, item.audio.voice, chunk_path)
+                        boundary_path.write_text(json.dumps(boundaries, ensure_ascii=False), encoding="utf-8")
+                    else:
+                        boundaries = json.loads(boundary_path.read_text(encoding="utf-8"))
                     with wave.open(str(chunk_path), "rb") as wav:
                         if (wav.getnchannels() != 1 or wav.getsampwidth() != 2
                                 or wav.getframerate() != sample_rate or wav.getnframes() <= 0):
@@ -476,22 +480,16 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                     total_samples += chunk_samples
                     end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
                     chunk_end = max(start_frame + 1, end_frame)
-                    spoken_words = chunk.split()
-                    weights = [max(1, len(word.strip('.,!?;:'))) for word in spoken_words]
-                    total_weight = sum(weights) or 1
-                    consumed_weight = 0
-                    for word_index, (word, weight) in enumerate(zip(spoken_words, weights)):
-                        word_start = start_frame + round((chunk_end - start_frame) * consumed_weight / total_weight)
-                        consumed_weight += weight
-                        word_end = (chunk_end if word_index == len(spoken_words) - 1 else
-                                    start_frame + round((chunk_end - start_frame) * consumed_weight / total_weight))
-                        word_start = min(word_start, chunk_end - 1)
+                    for boundary in boundaries:
+                        word_start = start_frame + round(int(boundary["offset_ms"]) * item.output.fps / 1000)
+                        word_end = start_frame + round((int(boundary["offset_ms"]) + int(boundary["duration_ms"])) * item.output.fps / 1000)
+                        word_start = max(start_frame, min(chunk_end - 1, word_start))
                         word_end = max(word_start + 1, min(chunk_end, word_end))
                         scene.narration_cues.append(NarrationCue(
                             start_frame=word_start,
                             end_frame=word_end,
                             text=chunk,
-                            highlight=word,
+                            highlight=str(boundary["text"]),
                         ))
                     combined.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
