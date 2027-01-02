@@ -49,7 +49,7 @@ type Props = {
   project_id: string;
   title: string;
   scenes: Scene[];
-  audio?: { narration_path?: string | null; music_path?: string | null };
+  audio?: { narration_path?: string | null; music_path?: string | null; spectrum?: number[][] };
 };
 
 const TRANSITION_FRAMES = 36;
