@@ -484,16 +484,34 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                     total_samples += chunk_samples
                     end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
                     chunk_end = max(start_frame + 1, end_frame)
-                    for boundary in boundaries:
-                        word_start = start_frame + round(int(boundary["offset_ms"]) * item.output.fps / 1000)
-                        word_end = start_frame + round((int(boundary["offset_ms"]) + int(boundary["duration_ms"])) * item.output.fps / 1000)
+                    if boundaries:
+                        word_cues = [
+                            (int(boundary["offset_ms"]), int(boundary["duration_ms"]), str(boundary["text"]))
+                            for boundary in boundaries
+                        ]
+                    else:
+                        fallback_words = chunk.split()
+                        weights = [max(1, len(word.strip(".,!?;:"))) for word in fallback_words]
+                        total_weight = sum(weights) or 1
+                        consumed = 0
+                        word_cues = []
+                        for word_index, (word, weight) in enumerate(zip(fallback_words, weights)):
+                            word_offset = round((chunk_end - start_frame) * consumed / total_weight * 1000 / item.output.fps)
+                            consumed += weight
+                            word_finish = (chunk_end - start_frame if word_index == len(fallback_words) - 1 else
+                                           round((chunk_end - start_frame) * consumed / total_weight))
+                            word_duration = max(1, round(word_finish * 1000 / item.output.fps) - word_offset)
+                            word_cues.append((word_offset, word_duration, word))
+                    for offset_ms, duration_ms, spoken_word in word_cues:
+                        word_start = start_frame + round(offset_ms * item.output.fps / 1000)
+                        word_end = start_frame + round((offset_ms + duration_ms) * item.output.fps / 1000)
                         word_start = max(start_frame, min(chunk_end - 1, word_start))
                         word_end = max(word_start + 1, min(chunk_end, word_end))
                         scene.narration_cues.append(NarrationCue(
                             start_frame=word_start,
                             end_frame=word_end,
                             text=chunk,
-                            highlight=str(boundary["text"]),
+                            highlight=spoken_word,
                         ))
                     combined.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
