@@ -14,11 +14,7 @@ def _timestamp(seconds: float) -> str:
 
 
 def create_scene_subtitles(project: Project, destination: Path) -> Path:
-    """Create chunked SRT captions aligned to the renderer's seven-word scene captions.
-
-    Timing is scene-progress based, not forced word alignment. The output therefore
-    matches the visible caption changes while remaining an approximation of speech timing.
-    """
+    """Create SRT captions from Edge TTS audio-timed word cues when available."""
     rows: list[str] = []
     cursor = 0.0
     cue_number = 1
@@ -27,7 +23,7 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
         if scene.narration_cues:
             cues = [
                 (cursor + cue.start_frame / project.output.fps,
-                 cursor + cue.end_frame / project.output.fps, cue.text)
+                 cursor + cue.end_frame / project.output.fps, (cue.highlight or cue.text))
                 for cue in scene.narration_cues
             ]
         else:
