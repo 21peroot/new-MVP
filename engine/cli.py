@@ -475,11 +475,24 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                     start_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
                     total_samples += chunk_samples
                     end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
-                    scene.narration_cues.append(NarrationCue(
-                        start_frame=start_frame,
-                        end_frame=max(start_frame + 1, end_frame),
-                        text=chunk,
-                    ))
+                    chunk_end = max(start_frame + 1, end_frame)
+                    spoken_words = chunk.split()
+                    weights = [max(1, len(word.strip('.,!?;:'))) for word in spoken_words]
+                    total_weight = sum(weights) or 1
+                    consumed_weight = 0
+                    for word_index, (word, weight) in enumerate(zip(spoken_words, weights)):
+                        word_start = start_frame + round((chunk_end - start_frame) * consumed_weight / total_weight)
+                        consumed_weight += weight
+                        word_end = (chunk_end if word_index == len(spoken_words) - 1 else
+                                    start_frame + round((chunk_end - start_frame) * consumed_weight / total_weight))
+                        word_start = min(word_start, chunk_end - 1)
+                        word_end = max(word_start + 1, min(chunk_end, word_end))
+                        scene.narration_cues.append(NarrationCue(
+                            start_frame=word_start,
+                            end_frame=word_end,
+                            text=chunk,
+                            highlight=word,
+                        ))
                     combined.extend(frames)
                 scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
                 overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
