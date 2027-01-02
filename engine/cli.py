@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -375,7 +376,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("EDGE_TTS_VOICE", "id-ID-GadisNeural"),
-        item.audio.voice, "edge-tts-native-word-boundaries-v3",
+        item.audio.voice, "edge-tts-sentence-aware-word-boundaries-v4",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -448,7 +449,29 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                 combined.extend(bytes(silence_samples * 2))
                 total_samples += silence_samples
                 continue
-            chunks = [" ".join(words[i:i + chunk_words]) for i in range(0, len(words), chunk_words)]
+            # Keep sentence punctuation intact so Edge TTS can perform natural pauses.
+            # Long sentences are split only at clause punctuation, not arbitrary words.
+            sentence_parts = re.findall(r"[^.!?]+[.!?]+|[^.!?]+$", scene.narration.strip())
+            chunks: list[str] = []
+            for sentence in sentence_parts:
+                sentence = sentence.strip()
+                if not sentence:
+                    continue
+                if len(sentence.split()) <= chunk_words:
+                    chunks.append(sentence)
+                    continue
+                clauses = re.findall(r"[^,;:]+[,;:]?|[^,;:]+$", sentence)
+                current = ""
+                for clause in clauses:
+                    clause = clause.strip()
+                    candidate = (current + " " + clause).strip()
+                    if current and len(candidate.split()) > chunk_words:
+                        chunks.append(current)
+                        current = clause
+                    else:
+                        current = candidate
+                if current:
+                    chunks.append(current)
             scene_start = total_samples
             for chunk_index, chunk in enumerate(chunks):
                 key = hashlib.sha256(
