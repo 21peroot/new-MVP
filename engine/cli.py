@@ -280,6 +280,10 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     import hashlib
     from .pipeline import PipelineRunner, StageTask
     item = load_project(project)
+    if not test_tone_audio and len(item.scenes) < 10:
+        raise ValueError(
+            f"Production stories require at least 10 narrative scenes; found {len(item.scenes)}."
+        )
     if not (ROOT / "package.json").is_file():
         raise RuntimeError(
             f"Remotion project not found at {ROOT}. Run from the repository root or set VIDEO_ENGINE_ROOT."
