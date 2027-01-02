@@ -23,8 +23,8 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
         if scene.narration_cues:
             cues = []
             word_cues = scene.narration_cues
-            for index in range(0, len(word_cues), 5):
-                group = word_cues[index:index + 5]
+            for index in range(0, len(word_cues), 3):
+                group = word_cues[index:index + 3]
                 chunk = " ".join(cue.highlight or cue.text for cue in group)
                 cues.append((
                     cursor + group[0].start_frame / project.output.fps,
@@ -33,7 +33,7 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
                 ))
         else:
             words = scene.narration.strip().split()
-            chunks = [" ".join(words[index:index + 5]) for index in range(0, len(words), 5)]
+            chunks = [" ".join(words[index:index + 3]) for index in range(0, len(words), 3)]
             chunk_duration = duration / len(chunks) if chunks else 0
             cues = [
                 (cursor + index * chunk_duration,
