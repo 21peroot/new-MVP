@@ -61,7 +61,7 @@ export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame,duration})=>{
    {at:.62,transform:"translate(95,-330) scale(1.2)"},
    {at:.84,transform:"translate(0,-245) scale(1.02)"}
   ],
-  "scene-02-kekuatan-gajah":[
+  "scene-02-kaabah-di-hadapan-mereka":[
    {at:0,transform:"translate(0,-210) scale(.9)"},
    {at:.38,transform:"translate(-100,-315) scale(1.18)"},
    {at:.72,transform:"translate(70,-285) scale(1.12)"}
