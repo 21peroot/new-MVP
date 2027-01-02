@@ -1,0 +1,62 @@
+name: OpenVoice Edge TTS infrastructure test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.9"
+      - name: Install system audio tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Edge TTS and OpenVoice prerequisites
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "edge-tts>=6.1,<8" "numpy<2" librosa==0.10.2.post1 soundfile wavmark==0.0.3 inflect unidecode eng_to_ipa pypinyin cn2an jieba huggingface_hub
+          git clone --depth 1 https://github.com/myshell-ai/OpenVoice.git /tmp/OpenVoice
+          python -m pip install --no-deps -e /tmp/OpenVoice
+      - name: Download OpenVoice V2 converter checkpoint
+        run: |
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(
+              repo_id="aoiandroid/myshell-ai-OpenVoiceV2-mirror",
+              repo_type="model",
+              local_dir="checkpoints_v2",
+              allow_patterns=["converter/*", "base_speakers/*", "base_speakers/**/*"],
+          )
+          PY
+          test -s checkpoints_v2/converter/config.json
+          test -s checkpoints_v2/converter/checkpoint.pth
+      - name: Generate Indonesian source speech with Edge TTS
+        run: |
+          edge-tts --voice id-ID-GadisNeural --text "Halo, ini pengujian otomatis Edge TTS dan OpenVoice di GitHub Actions." --write-media /tmp/edge-source.mp3
+          ffmpeg -y -i /tmp/edge-source.mp3 -ar 22050 -ac 1 /tmp/edge-source.wav
+          test -s /tmp/edge-source.wav
+      - name: Verify OpenVoice converter loads on CPU
+        run: |
+          python - <<'PY'
+          from openvoice.api import ToneColorConverter
+          converter = ToneColorConverter("checkpoints_v2/converter/config.json", device="cpu")
+          converter.load_ckpt("checkpoints_v2/converter/checkpoint.pth")
+          print("PASS: OpenVoice V2 converter loaded; Edge TTS Indonesian WAV is ready.")
+          PY
+      - name: Upload smoke-test audio
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-tts-indonesian-smoke-test
+          path: |
+            /tmp/edge-source.mp3
+            /tmp/edge-source.wav
+          if-no-files-found: error
+          retention-days: 3
