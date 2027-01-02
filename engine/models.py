@@ -51,6 +51,7 @@ class NarrationCue(BaseModel):
     start_frame: int = Field(ge=0)
     end_frame: int = Field(gt=0)
     text: str
+    highlight: str | None = None
 
 class Scene(BaseModel):
     scene_id: str
