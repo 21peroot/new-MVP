@@ -253,14 +253,14 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
 @app.command()
 def synthesize(project: Path = typer.Argument(..., exists=True, readable=True),
                output: Path = typer.Option(Path("public/audio/narration.wav"))):
-    """Generate Gemini narration and write its public/relative path into the project JSON."""
+    """Generate Indonesian Edge TTS narration and write its public/relative path into the project JSON."""
     item = load_project(project)
     script = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
     if not script:
         raise typer.BadParameter("No narration text found in project scenes")
     destination = output if output.is_absolute() else (ROOT / output)
-    from .gemini_tts import GeminiTTSProvider
-    GeminiTTSProvider().synthesize(script, item.audio.voice, destination)
+    from .edge_tts import EdgeTTSProvider
+    EdgeTTSProvider().synthesize(script, item.audio.voice, destination)
     public_root = (ROOT / "public").resolve()
     try:
         relative = destination.resolve().relative_to(public_root).as_posix()
@@ -370,8 +370,8 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
                             error="Cached media missing: " + ", ".join(missing_media))
     audio_input = checksum(
         source_checksum,
-        "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
-        os.getenv("GEMINI_TTS_STYLE", ""), item.audio.voice, "audio-fit-v1",
+        "test-tone" if test_tone_audio else os.getenv("EDGE_TTS_VOICE", "id-ID-GadisNeural"),
+        item.audio.voice, "edge-tts-audio-fit-v1",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
@@ -429,9 +429,9 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             narration = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
             if not narration:
                 raise RuntimeError("Project has no narration text; refusing to render a silent production video")
-            from .gemini_tts import GeminiTTSProvider
+            from .edge_tts import EdgeTTSProvider
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
-            GeminiTTSProvider().synthesize(narration, item.audio.voice, audio_path)
+            EdgeTTSProvider().synthesize(narration, item.audio.voice, audio_path)
         audio_probe = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration",
              "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
@@ -517,7 +517,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         report = run_qc(output, item.output.width, item.output.height, item.output.fps,
                         expected, audio_required=True)
         report["warnings"] = warnings
-        report["narration_source"] = "synthetic_ci_tone" if test_tone_audio else "gemini_or_project_audio"
+        report["narration_source"] = "synthetic_ci_tone" if test_tone_audio else "edge_tts_or_project_audio"
         subtitle_path = base / "subtitles" / f"{item.project_id}.srt"
         report["subtitle_file"] = str(subtitle_path)
         report["checks"]["subtitle_file"] = subtitle_path.is_file() and subtitle_path.stat().st_size > 0
