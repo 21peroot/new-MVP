@@ -54,7 +54,7 @@ Penyimpanan S3/R2 opsional: `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, 
 
 ## Render cloud melalui GitHub Actions
 
-Jalankan workflow **Cloud Render** dari tab Actions. Workflow menggunakan Edge TTS, merender dengan Remotion, dan memeriksa audio/video. Tidak diperlukan Gemini atau OpenVoice. Output tersedia sebagai artifact selama 7 hari. Jika S3-compatible secrets sudah disiapkan, output MP4, QC, dan SRT juga diunggah ke bucket.
+Jalankan workflow **Cloud Render** dari tab Actions. Workflow otomatis memakai proyek cerita 3 yang sudah ditetapkan di repository, menggunakan Edge TTS, merender dengan Remotion, dan memeriksa audio/video. Tidak perlu memasukkan path JSON dan tidak diperlukan Gemini atau OpenVoice. Output tersedia sebagai artifact selama 7 hari. Jika S3-compatible secrets sudah disiapkan, output MP4, QC, dan SRT juga diunggah ke bucket.
 
 CI memakai `--test-tone-audio` khusus smoke test untuk menguji jalur audio tanpa menghabiskan kuota TTS. Opsi ini hanya untuk CI, bukan produksi.
 
@@ -95,6 +95,15 @@ video-engine catalog-approve asset-001 --reviewer-note "Lisensi dan atribusi dip
 ```
 
 Aset berlisensi `UNVERIFIED`, belum direview, hilang, atau berubah setelah checksum dicatat tidak dapat digunakan.
+
+## Standar produksi cerita
+
+- Setiap cerita produksi wajib memiliki minimal 10 adegan; adegan dan kepadatan visual mengikuti isi serta durasi narasi, bukan template durasi tetap.
+- Remotion menjadi mesin animasi dan komposisi utama. Visual harus sinematik, berlapis, dan bergerak; bentuk-bentuk geometris sederhana tidak boleh menjadi pengganti visual cerita.
+- Wajah nabi tidak boleh ditampilkan. Watermark Facebook **Bedah Ilmu** wajib ada.
+- Judul dan referensi ayat Al-Qur'an hanya tampil pada pembuka, masing-masing satu kali.
+- Edge TTS menyediakan audio dan metadata batas kata. Kata yang sedang diucapkan disorot berdasarkan timestamp WordBoundary.
+- Penambahan fitur wajib mempertahankan fitur yang sudah lulus pengujian.
 
 ## Audio
 
