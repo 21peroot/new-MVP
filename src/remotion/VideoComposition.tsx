@@ -12,6 +12,7 @@ import {
   staticFile,
   useCurrentFrame,
   useVideoConfig,
+  Easing,
 } from "remotion";
 
 type VisualLayer = {
@@ -51,7 +52,7 @@ type Props = {
   audio?: { narration_path?: string | null; music_path?: string | null };
 };
 
-const TRANSITION_FRAMES = 24;
+const TRANSITION_FRAMES = 36;
 const sceneStartFrames = (scenes: Scene[]) => {
   const starts: number[] = [];
   let cursor = 0;
@@ -290,9 +291,9 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   const progress=frame/Math.max(1,duration-1);
   const movement=scene.camera?.movement??"static";
   const cameraTransform=cinematicCameraTransform(movement,frame,duration);
-  const fadeOut=scene.transition_out==="fade"&&!isLast?interpolate(frame,[Math.max(0,duration-TRANSITION_FRAMES),duration],[1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
-  const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
-  const sceneOpacity=Math.min(fadeIn,fadeOut);
+  const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
+  // Keep the outgoing scene fully opaque; the incoming scene dissolves over it.
+  const sceneOpacity=fadeIn;
   const words=(scene.narration??"").trim().split(/\\s+/).filter(Boolean);
   const fallbackChunks:string[]=[];
   for(let i=0;i<words.length;i+=7) fallbackChunks.push(words.slice(i,i+7).join(" "));
@@ -314,15 +315,14 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   return (
     <AbsoluteFill style={{background:"#071522",overflow:"hidden",opacity:sceneOpacity}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
-      <AbsoluteFill style={{overflow:"hidden",transform:cameraTransform,transformOrigin:"center center"}}>
+      <AbsoluteFill style={{overflow:"hidden",top:-90,height:"calc(100% + 180px)",transform:cameraTransform,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
           : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "yang-tersembunyi-di-balik-dinding" ? <WallStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
       <CinematicFinish frame={frame} intensity={calm ? 0.72 : 1}/>
-      <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 104px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
-        {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24,opacity:interpolate(frame,[0,18,Math.min(100,duration-1)],[0,1,1],{extrapolateRight:"clamp"})}}>KISAH QURANI</div>:null}
+      <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 220px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
         {index===0?<div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:64,lineHeight:1.08,color:"#fff",marginBottom:18,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{title}</div>:null}
         {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?48:34,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:12,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
         {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
@@ -334,7 +334,9 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
           })}
           <div style={{width:Math.min(210,caption.length*4.1),height:3,background:"linear-gradient(90deg,#e6c58d,transparent)",marginTop:7,transform:"rotate(-1.4deg)",transformOrigin:"left"}}/>
         </div>:null}
-        <div style={{height:3,width:"100%",marginTop:30,background:"rgba(255,255,255,.2)"}}><div style={{height:3,width:`${progress*100}%`,background:"#c6a878"}}/></div>
+        {audio?.spectrum?.length?<div aria-label="Spektrum audio narasi" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,height:34,width:260,marginTop:18,opacity:.9}}>
+          {(audio.spectrum[Math.min(frame,audio.spectrum.length-1)]??[]).map((level,band)=><div key={band} style={{width:5,height:Math.max(3,Math.min(32,level*32)),borderRadius:5,background:"linear-gradient(180deg,#f4d79e,#75b8c1)",boxShadow:"0 0 8px rgba(117,184,193,.35)"}}/>)}
+        </div>:null}
         {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:18,letterSpacing:3,color:"#e9d2a2",marginTop:14}}> {projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : "QS. HUD  •  40—44"}</div>:null}
       </AbsoluteFill>
       
