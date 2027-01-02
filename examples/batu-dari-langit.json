@@ -29,12 +29,12 @@
       "audio_cues": []
     },
     {
-      "scene_id": "scene-02-kekuatan-gajah",
+      "scene_id": "scene-02-kaabah-di-hadapan-mereka",
       "duration_frames": 150,
       "narration": "Di hadapan mereka berdiri Ka'bah, rumah ibadah yang dimuliakan sejak dahulu.",
       "visual": {
         "mode": "procedural",
-        "brief": "Close-up gajah perang dan perlengkapan pasukan",
+        "brief": "Kaabah terlihat jelas di tengah lembah Makkah; establishing view dengan lingkungan kota kuno",
         "mood": "epic, menggentarkan",
         "weather": "angin gurun",
         "media_path": null,
@@ -48,12 +48,12 @@
       "audio_cues": []
     },
     {
-      "scene_id": "scene-03-makkah-dan-kaabah",
+      "scene_id": "scene-03-ambisi-abrahah",
       "duration_frames": 150,
       "narration": "Abrahah, penguasa Yaman, ingin mengalihkan perhatian masyarakat dari Ka'bah.",
       "visual": {
         "mode": "procedural",
-        "brief": "Lembah Makkah kuno dan Ka'bah sebagai pusat pandangan",
+        "brief": "Istana di Yaman dan siluet Abrahah dari belakang, memperlihatkan ambisi mengalihkan perhatian dari Kaabah",
         "mood": "tenang, khidmat",
         "weather": "udara pagi",
         "media_path": null,
@@ -67,12 +67,12 @@
       "audio_cues": []
     },
     {
-      "scene_id": "scene-04-ambisi-abrahah",
+      "scene_id": "scene-04-pasukan-dikerahkan",
       "duration_frames": 150,
       "narration": "Karena ambisinya, ia mengerahkan pasukan besar. Gajah-gajah perang ikut dibawa.",
       "visual": {
         "mode": "procedural",
-        "brief": "Bangunan besar di Yaman dan siluet penguasa dari belakang",
+        "brief": "Pasukan besar dikumpulkan; prajurit, panji-panji, dan gajah perang disiapkan untuk bergerak",
         "mood": "berat, ambisius",
         "weather": "angin dan debu",
         "media_path": null,
