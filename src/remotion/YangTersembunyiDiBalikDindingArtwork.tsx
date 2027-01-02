@@ -31,13 +31,17 @@ const Wall: React.FC<{frame:number;fixed:boolean;repair?:boolean}> = ({frame,fix
 
 export const WallStoryArtwork: React.FC<Props> = ({sceneId,frame}) => {
  const town=sceneId.includes("kota");
- const leaning=sceneId.includes("miring");
+ const leaning=sceneId.includes("miring") && !sceneId.includes("retakan");
+ const crack=sceneId.includes("retakan");
  const repair=sceneId.includes("memperbaiki");
+ const repairDetail=sceneId.includes("memperbaiki-batu");
+ const refusal=sceneId.includes("menolak");
  const question=sceneId.includes("pertanyaan");
  const secret=sceneId.includes("rahasia");
- const ending=sceneId.includes("rahmat");
- const fixed=question||secret||ending;
- const dusk= !ending;
+ const ending=sceneId.includes("rahmat") && !sceneId.includes("hikmah");
+ const finale=sceneId.includes("hikmah");
+ const fixed=question||secret||ending||finale;
+ const dusk= !ending && !finale;
  return <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" style={{width:"100%",height:"100%",display:"block"}}>
  <defs>
   <linearGradient id="wallSky" x2="0" y2="1"><stop stopColor={dusk?"#172737":"#66817c"}/><stop offset=".58" stopColor={dusk?"#806d5c":"#d9b98c"}/><stop offset="1" stopColor={dusk?"#302c2a":"#9b8c72"}/></linearGradient>
@@ -51,12 +55,14 @@ export const WallStoryArtwork: React.FC<Props> = ({sceneId,frame}) => {
  {town?<g>
   {[0,1,2,3,4].map(i=><g key={i} transform={`translate(${-80+i*250} 0)`}><path d="M0 1050 L0 720 190 650 380 720 380 1120Z" fill="#665442" stroke="#b1946e" strokeWidth="9"/><path d="M130 1120 L130 900 Q190 830 250 900 L250 1120Z" fill="#201f1c"/><path d="M-10 720 L190 580 390 720Z" fill="#41372e"/></g>)}
   <Traveler x={350} y={1370} frame={frame} scale={1.05}/><Traveler x={540} y={1380} frame={frame+13} scale={.9}/>
-  <g transform={`translate(850 1310) rotate(${Math.sin(frame/8)*3})`}><rect x="-60" y="-160" width="120" height="200" fill="#30251d" stroke="#a88961" strokeWidth="8"/><path d="M0 -150 V30" stroke="#c3a477" strokeWidth="5"/></g>
+  <g transform={`translate(850 1310) rotate(${refusal ? -8 + Math.sin(frame/7)*2 : Math.sin(frame/8)*3} 60 0)`}><rect x="-60" y="-160" width="120" height="200" fill="#30251d" stroke="#a88961" strokeWidth="8"/><path d="M0 -150 V30" stroke="#c3a477" strokeWidth="5"/></g>
  </g>:null}
- {leaning||repair||question?<>
+ {leaning||crack||repair||question?<>
   <Wall frame={frame} fixed={fixed} repair={repair}/>
   {leaning?<><Traveler x={250} y={1450} frame={frame} scale={.65}/><Traveler x={400} y={1470} frame={frame+8} scale={.62}/>{[0,1,2,3,4].map(i=><circle key={i} cx={160+i*170} cy={1450+(i%2)*35} r={4+i%3*2} fill="#c9ad83" opacity=".6" transform={`translate(${Math.sin(frame/12+i)*8} ${Math.cos(frame/11+i)*9})`}/>)}</>:null}
+  {crack?<g transform="translate(-70 -40) scale(1.12)"><Wall frame={frame} fixed={false}/><path d="M535 900 l-30 150 42 70 -24 160" stroke="#171311" strokeWidth="12" fill="none"/>{[0,1,2,3,4,5].map(i=><path key={i} d={`M${390+i*62} ${1500+(i%2)*20} l${-12+i*5} -${24+i*5}`} stroke="#c2a27a" strokeWidth="9" opacity=".65" transform={`translate(${Math.sin(frame/9+i)*8} ${Math.cos(frame/8+i)*5})`}/>)}</g>:null}
   {repair?<g transform={`translate(${Math.sin(frame/9)*12} ${Math.sin(frame/7)*5})`}><Traveler x={740} y={1390} frame={frame} scale={1.12} gesture/><path d="M700 1260 Q650 1190 620 1130" stroke="#a88a64" strokeWidth="18" fill="none" strokeLinecap="round"/><rect x={600+Math.sin(frame/6)*8} y={1110-Math.abs(Math.sin(frame/8))*16} width="125" height="72" rx="9" fill="#8b765b" stroke="#c3a57b" strokeWidth="7"/></g>:null}
+  {repairDetail?<g transform={`translate(${Math.sin(frame/7)*8} ${Math.cos(frame/9)*5})`}><path d="M610 1450 Q650 1350 760 1320 L825 1380 Q770 1450 700 1490Z" fill="#211f1c" stroke="#a78d6b" strokeWidth="8"/><path d="M680 1400 Q740 1340 800 1310" fill="none" stroke="#b89c76" strokeWidth="24" strokeLinecap="round"/><rect x={770+Math.sin(frame/6)*7} y={1260-Math.abs(Math.sin(frame/8))*18} width="155" height="88" rx="10" fill="#8b765b" stroke="#d0b18a" strokeWidth="8"/></g>:null}
   {question?<><Traveler x={310} y={1450} frame={frame} scale={.9} gesture/><Traveler x={770} y={1450} frame={frame+15} scale={.9}/></>:null}
  </>:null}
  {secret?<g>
@@ -67,6 +73,7 @@ export const WallStoryArtwork: React.FC<Props> = ({sceneId,frame}) => {
   <path d="M540 1450 L540 1660" stroke="#e8c995" strokeWidth="5" opacity=".5" strokeDasharray="12 16"/>
  </g>:null}
  {ending?<g><Wall frame={frame} fixed/><Traveler x={390} y={1490} frame={frame} scale={.48}/><Traveler x={570} y={1500} frame={frame+19} scale={.45}/></g>:null}
+ {finale?<g><Wall frame={frame} fixed/><path d="M0 1560 Q280 1430 520 1510 T1080 1460" fill="none" stroke="#c9b28b" strokeWidth="8" opacity=".35"/><Traveler x={330} y={1510} frame={frame} scale={.68}/><Traveler x={720} y={1500} frame={frame+23} scale={.62}/><path d="M820 330 L560 1450 M900 350 L650 1440" stroke="#f6d7a0" strokeWidth="12" opacity=".14"/><ellipse cx="540" cy="1250" rx="440" ry="210" fill="url(#wallLight)" opacity=".35"/></g>:null}
  {Array.from({length:28},(_,i)=><circle key={i} cx={(i*191+frame*(i%3+1)*.3)%1080} cy={(i*97+frame*(i%4+1)*.5)%1750} r={2+i%3} fill="#ead7b6" opacity={.12+i%4*.05}/>)}
  <rect width="1080" height="1920" fill="none" stroke="#e6d6bd" strokeOpacity=".12" strokeWidth="18"/>
  </svg>;
