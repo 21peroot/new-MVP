@@ -6,8 +6,7 @@
   "output": {
     "width": 1080,
     "height": 1920,
-    "fps": 30,
-    "duration_target_seconds": 69
+    "fps": 30
   },
   "scenes": [
     {
