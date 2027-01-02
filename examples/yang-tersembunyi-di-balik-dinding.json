@@ -109,7 +109,7 @@
       "audio_cues": []
     },
     {
-      "scene_id": "scene-04-dinding-miring",
+      "scene_id": "scene-04-retakan-dinding",
       "duration_frames": 150,
       "narration": "Batu-batunya retak dan susunannya mulai miring.",
       "visual": {
@@ -309,17 +309,18 @@
       "narration": "Semua itu adalah rahmat dari Tuhanmu. Khidr menegaskan, ia tidak melakukannya atas kemauannya sendiri.",
       "visual": {
         "mode": "procedural",
-        "brief": "Dinding batu tegak saat fajar, dua anak yatim anonim terlihat dari belakang mendekati tempat itu di masa depan secara simbolis",
+        "brief": "Dinding batu yang telah kokoh menjadi latar saat dua musafir anonim berjalan meninggalkan kota menuju cahaya fajar, suasana penutup yang khidmat",
         "subject": "dinding kokoh dan dua siluet anak dari belakang",
         "environment": "lorong batu yang kini tenang dengan cahaya pagi",
-        "action": "dua siluet anak berjalan mendekat dan berhenti di dekat dinding; cahaya pagi menyebar dan debu perlahan mengendap",
+        "action": "dua musafir anonim terlihat dari belakang berjalan menjauh; cahaya fajar menembus kabut dan menyinari jalan di samping dinding",
         "mood": "damai, menyentuh, penuh hikmah",
         "time_of_day": "fajar",
         "weather": "udara jernih dan kabut tipis",
         "supporting_elements": [
-          "sinar keemasan",
-          "daun kecil bergerak",
-          "dinding berdiri kokoh"
+          "sinar fajar berlapis",
+          "kabut tipis bergerak",
+          "dinding batu kokoh",
+          "debu keemasan di udara"
         ],
         "visual_constraints": [
           "anak-anak hanya siluet anonim dari belakang",
