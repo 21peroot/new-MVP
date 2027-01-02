@@ -375,7 +375,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("EDGE_TTS_VOICE", "id-ID-GadisNeural"),
-        item.audio.voice, "edge-tts-chunk-cue-sync-v2",
+        item.audio.voice, "edge-tts-native-word-boundaries-v3",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
