@@ -43,7 +43,7 @@ def create_scene_subtitles(project: Project, destination: Path) -> Path:
                 "",
             ])
             cue_number += 1
-        overlap = 24 / project.output.fps if scene_index < len(project.scenes) - 1 and scene.transition_out == "fade" else 0
+        overlap = 36 / project.output.fps if scene_index < len(project.scenes) - 1 and scene.transition_out == "fade" else 0
         cursor += duration - overlap
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text("\n".join(rows), encoding="utf-8")
