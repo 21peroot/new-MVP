@@ -272,9 +272,42 @@
       "audio_cues": []
     },
     {
-      "scene_id": "scene-06-rahmat-dan-hikmah",
-      "duration_frames": 490,
-      "narration": "Allah menghendaki keduanya tumbuh dewasa lalu mengeluarkan simpanannya. Semua itu adalah rahmat dari Tuhanmu. Khidr menegaskan, ia tidak melakukannya atas kemauannya sendiri.",
+      "scene_id": "scene-09-rahmat-masa-depan",
+      "duration_frames": 245,
+      "narration": "Allah menghendaki keduanya tumbuh dewasa lalu mengeluarkan simpanannya.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Dinding batu tegak saat fajar, dua anak yatim anonim terlihat dari belakang mendekati tempat itu di masa depan secara simbolis",
+        "subject": "dinding kokoh dan dua siluet anak dari belakang",
+        "environment": "lorong batu yang kini tenang dengan cahaya pagi",
+        "action": "dua siluet anak berjalan mendekat dan berhenti di dekat dinding; cahaya pagi menyebar dan debu perlahan mengendap",
+        "mood": "damai, menyentuh, penuh hikmah",
+        "time_of_day": "fajar",
+        "weather": "udara jernih dan kabut tipis",
+        "supporting_elements": [
+          "sinar keemasan",
+          "daun kecil bergerak",
+          "dinding berdiri kokoh"
+        ],
+        "visual_constraints": [
+          "anak-anak hanya siluet anonim dari belakang",
+          "tidak menampilkan wajah atau bentuk harta",
+          "penutup khidmat tanpa adegan tambahan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "AMANAH UNTUK MASA DEPAN"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-10-rahmat-dan-hikmah",
+      "duration_frames": 245,
+      "narration": "Semua itu adalah rahmat dari Tuhanmu. Khidr menegaskan, ia tidak melakukannya atas kemauannya sendiri.",
       "visual": {
         "mode": "procedural",
         "brief": "Dinding batu tegak saat fajar, dua anak yatim anonim terlihat dari belakang mendekati tempat itu di masa depan secara simbolis",
