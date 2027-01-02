@@ -285,13 +285,13 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean; audio?: Props["audio"] }> = ({ projectId,title,scene,index,isLast,audio }) => {
+const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean; crossfadeIn: boolean; audio?: Props["audio"] }> = ({ projectId,title,scene,index,isLast,crossfadeIn,audio }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
   const movement=scene.camera?.movement??"static";
   const cameraTransform=cinematicCameraTransform(movement,frame,duration);
-  const fadeIn=index>0?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
+  const fadeIn=crossfadeIn?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   // Keep the outgoing scene fully opaque; the incoming scene dissolves over it.
   const sceneOpacity=fadeIn;
   const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
@@ -366,7 +366,7 @@ export const VideoComposition: React.FC<Props> = ({project_id: propsProjectId,ti
   const sequences=scenes.map((scene,index)=>{
     const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-      <SceneVisual projectId={propsProjectId} title={propsTitle} scene={scene} index={index} isLast={index===scenes.length-1} audio={audio}/>
+      <SceneVisual projectId={propsProjectId} title={propsTitle} scene={scene} index={index} isLast={index===scenes.length-1} crossfadeIn={index>0&&scenes[index-1].transition_out==="fade"} audio={audio}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
         durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
         <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
