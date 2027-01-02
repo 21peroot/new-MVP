@@ -343,11 +343,11 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
         <Atmosphere frame={frame} calm={calm} stormy={stormy}/>
       </AbsoluteFill>
       <CinematicFinish frame={frame} intensity={calm ? 0.72 : 1}/>
-      <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 220px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
+      <AbsoluteFill style={{justifyContent:"flex-end",alignItems:"center",padding:"0 76px 190px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
         {index===0?<div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:64,lineHeight:1.08,color:"#fff",marginBottom:18,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{title}</div>:null}
         {/* Scene heading text intentionally hidden; keep only the opening project title. */}
-        {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:42,fontWeight:600,lineHeight:1.08,letterSpacing:.1,color:"#fff7e9",marginTop:18,maxWidth:920,
-          textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:1,whiteSpace:"normal",overflow:"hidden",maxHeight:92}}>
+        {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.08,letterSpacing:.1,color:"#fff7e9",marginTop:18,width:"100%",maxWidth:920,textAlign:"center",alignSelf:"center",
+          textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:1,whiteSpace:"normal",overflow:"hidden",maxHeight:132}}>
           {caption.split(/(\s+)/).map((part,wordIndex)=>{
             const normalized=part.trim().toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
             const highlighted=!!activeWord&&normalized===activeWord;
