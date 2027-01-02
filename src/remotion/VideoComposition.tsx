@@ -303,10 +303,10 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
     else break;
   }
   const captionCue=activeCueIndex>=0?alignedCues[activeCueIndex]:undefined;
-  const groupCount=Math.ceil(words.length/5);
+  const groupCount=Math.ceil(words.length/3);
   const fallbackGroupIndex=groupCount?Math.min(groupCount-1,Math.floor(progress*groupCount)):-1;
-  const groupIndex=activeCueIndex>=0?Math.floor(activeCueIndex/5):fallbackGroupIndex;
-  const caption=groupIndex>=0?words.slice(groupIndex*5,groupIndex*5+5).join(" "):"";
+  const groupIndex=activeCueIndex>=0?Math.floor(activeCueIndex/3):fallbackGroupIndex;
+  const caption=groupIndex>=0?words.slice(groupIndex*3,groupIndex*3+3).join(" "):"";
   const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
   const intent=`${scene.visual.brief} ${scene.visual.mood??""} ${scene.visual.weather??""}`.toLowerCase();
   const calm=/calm|peaceful|serene|quiet|dawn|sunrise|tenang|damai|fajar|teduh/.test(intent);
