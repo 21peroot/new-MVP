@@ -1,5 +1,5 @@
 import React from "react";
-type Props={sceneId:string;frame:number};
+type Props={sceneId:string;frame:number;duration?:number};
 const Dust:React.FC<{frame:number;count?:number}>=({frame,count=42})=><g>{Array.from({length:count},(_,i)=><circle key={i} cx={(i*173+frame*(.3+i%4*.13))%1120} cy={(i*97-frame*(.4+i%5*.1)+2100)%2000} r={2+i%4} fill="#e4c99f" opacity={.12+(i%5)*.045}/>)}</g>;
 const Bird:React.FC<{x:number;y:number;s?:number;frame:number;p?:number}>=({x,y,s=1,frame,p=0})=><g transform={"translate("+(x+Math.sin(frame/37+p)*20)+" "+(y+Math.cos(frame/31+p)*14)+") scale("+s+")"}><path d={"M0 0 Q-22 "+(-28-Math.sin(frame/5+p)*17)+" -48 -12 Q-26 -4 -8 12 Q0 18 8 12 Q26 -4 48 -12 Q22 "+(-28+Math.sin(frame/5+p)*17)+" 0 0Z"} fill="#18222a" stroke="#c3b49a" strokeWidth="2"/></g>;
 const Flock:React.FC<{frame:number;dense?:boolean}>=({frame,dense=false})=><g>{Array.from({length:dense?34:20},(_,i)=><Bird key={i} x={(i*149+frame*(.7+i%4*.22))%1160-40} y={260+(i*83)%650+Math.sin(frame/24+i)*28} s={.38+(i%5)*.12} frame={frame} p={i*.7}/>)}</g>;
@@ -52,14 +52,86 @@ const Tents:React.FC<{frame:number;count?:number}>=({frame,count=5})=><g>{Array.
 const Palms:React.FC<{frame:number}>=({frame})=><g>{[-35,1030].map((x,i)=><g key={i} transform={"translate("+x+" "+(1420+Math.sin(frame/18+i)*3)+")"}><path d="M0 0 Q-30 -170 12 -320" stroke="#40372b" strokeWidth="24" fill="none"/>{Array.from({length:7},(_,j)=><path key={j} d={"M10 -300 Q"+(-100+j*32)+" "+(-370-j%2*18)+" "+(-150+j*48)+" -330"} stroke="#45513b" strokeWidth="19" fill="none" strokeLinecap="round"/>)}</g>)}</g>;
 const RockField:React.FC<{frame:number;count?:number}>=({frame,count=38})=><g>{Array.from({length:count},(_,i)=>{const x=(i*137)%1120,y=1480+(i*71)%380;return <path key={i} d={"M"+x+" "+y+" l"+(10+i%5*5)+" -"+(8+i%4*4)+" l"+(18+i%6*4)+" 9 l-8 17 l-22 2Z"} fill={i%2?"#78634a":"#9a805e"} stroke="#c5a77e" strokeWidth="2" opacity=".7"/>})}</g>;
 const SkyClouds:React.FC<{frame:number;heavy?:boolean}>=({frame,heavy=false})=><g opacity={heavy?0.5:0.32} fill={heavy?"#263541":"#eee0c4"}>{Array.from({length:heavy?7:5},(_,i)=><path key={i} d={"M"+(-100+i*210+Math.sin(frame/50+i)*22)+" "+(350+i%3*105)+" q75 -85 150 0 q75 -65 145 10 l0 65 l-300 0Z"}/>)}</g>;
-export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame})=>{
+export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame,duration})=>{
  const opening=sceneId.includes("pasukan-dari-kejauhan"),elephantScene=sceneId.includes("kekuatan-gajah"),mecca=sceneId.includes("makkah-dan-kaabah"),abrahah=sceneId.includes("ambisi-abrahah"),march=sceneId.includes("perjalanan-menuju-makkah"),threat=sceneId.includes("lembah-dalam-ancaman"),halted=sceneId.includes("rencana-yang-sia-sia"),birds=sceneId.includes("burung-berbondong"),stones=sceneId.includes("batu-dari-sijjil"),aftermath=sceneId.includes("pasukan-porak-poranda"),leaves=sceneId.includes("seperti-daun-dimakan"),dawn=sceneId.includes("kekuasaan-allah");
- const shotIndex=Math.min(2,Math.floor(frame/50));
- const shotTransforms=["translate(0,-260) scale(1)","translate(-48,-300) scale(1.1)","translate(38,-345) scale(1.18)"];
+ const shotPlans:Record<string,{at:number;transform:string}[]> = {
+  "scene-01-pasukan-dari-kejauhan":[
+   {at:0,transform:"translate(0,-220) scale(.92)"},
+   {at:.28,transform:"translate(-105,-270) scale(1.08)"},
+   {at:.62,transform:"translate(95,-330) scale(1.2)"},
+   {at:.84,transform:"translate(0,-245) scale(1.02)"}
+  ],
+  "scene-02-kekuatan-gajah":[
+   {at:0,transform:"translate(0,-210) scale(.9)"},
+   {at:.38,transform:"translate(-100,-315) scale(1.18)"},
+   {at:.72,transform:"translate(70,-285) scale(1.12)"}
+  ],
+  "scene-03-ambisi-abrahah":[
+   {at:0,transform:"translate(0,-180) scale(.9)"},
+   {at:.34,transform:"translate(105,-260) scale(1.12)"},
+   {at:.68,transform:"translate(-85,-310) scale(1.2)"},
+   {at:.88,transform:"translate(0,-230) scale(1)"}
+  ],
+  "scene-04-pasukan-dikerahkan":[
+   {at:0,transform:"translate(0,-245) scale(.94)"},
+   {at:.32,transform:"translate(-130,-300) scale(1.14)"},
+   {at:.7,transform:"translate(110,-340) scale(1.22)"}
+  ],
+  "scene-05-perjalanan-menuju-makkah":[
+   {at:0,transform:"translate(-100,-220) scale(.92)"},
+   {at:.24,transform:"translate(80,-285) scale(1.08)"},
+   {at:.52,transform:"translate(-55,-345) scale(1.2)"},
+   {at:.8,transform:"translate(100,-255) scale(1.05)"}
+  ],
+  "scene-06-lembah-dalam-ancaman":[
+   {at:0,transform:"translate(0,-200) scale(.9)"},
+   {at:.4,transform:"translate(-110,-290) scale(1.12)"},
+   {at:.76,transform:"translate(80,-330) scale(1.2)"}
+  ],
+  "scene-07-rencana-yang-sia-sia":[
+   {at:0,transform:"translate(0,-220) scale(.92)"},
+   {at:.3,transform:"translate(100,-300) scale(1.16)"},
+   {at:.62,transform:"translate(-80,-330) scale(1.2)"},
+   {at:.86,transform:"translate(0,-250) scale(1.02)"}
+  ],
+  "scene-08-burung-berbondong":[
+   {at:0,transform:"translate(0,-100) scale(.88)"},
+   {at:.26,transform:"translate(-95,-210) scale(1.08)"},
+   {at:.55,transform:"translate(90,-270) scale(1.16)"},
+   {at:.82,transform:"translate(0,-170) scale(1)"}
+  ],
+  "scene-09-batu-dari-sijjil":[
+   {at:0,transform:"translate(0,-170) scale(.9)"},
+   {at:.22,transform:"translate(-90,-260) scale(1.12)"},
+   {at:.48,transform:"translate(75,-335) scale(1.2)"},
+   {at:.76,transform:"translate(-35,-280) scale(1.13)"}
+  ],
+  "scene-10-pasukan-porak-poranda":[
+   {at:0,transform:"translate(0,-220) scale(.9)"},
+   {at:.34,transform:"translate(-105,-300) scale(1.14)"},
+   {at:.7,transform:"translate(90,-330) scale(1.2)"}
+  ],
+  "scene-11-seperti-daun-dimakan":[
+   {at:0,transform:"translate(0,-180) scale(.92)"},
+   {at:.42,transform:"translate(-100,-270) scale(1.12)"},
+   {at:.78,transform:"translate(80,-300) scale(1.16)"}
+  ],
+  "scene-12-kekuasaan-allah":[
+   {at:0,transform:"translate(0,-210) scale(.9)"},
+   {at:.38,transform:"translate(95,-280) scale(1.08)"},
+   {at:.72,transform:"translate(-65,-320) scale(1.14)"}
+  ]
+ };
+ const durationFrames=Math.max(1,duration??150);
+ const plan=shotPlans[sceneId]??[{at:0,transform:"translate(0,-260) scale(1)"}];
+ const progress=frame/durationFrames;
+ let shot=plan[0];
+ for(const candidate of plan){if(progress>=candidate.at)shot=candidate;else break;}
+ const shotTransform=shot.transform;
  const calm=mecca||dawn||leaves,skyTop=calm?"#87969a":abrahah?"#5b4b43":birds||stones||aftermath?"#263e50":"#526879",skyBottom=calm?"#e8bd87":abrahah?"#b17d54":"#b18b65";
  return <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" style={{width:"100%",height:"100%",display:"block"}}>
  <defs><linearGradient id="filSky" x2="0" y2="1"><stop stopColor={skyTop}/><stop offset=".58" stopColor={skyBottom}/><stop offset="1" stopColor="#242522"/></linearGradient><linearGradient id="filGround" x2="0" y2="1"><stop stopColor="#c5a477"/><stop offset="1" stopColor="#66503a"/></linearGradient><radialGradient id="filSun"><stop stopColor="#ffe0a5" stopOpacity=".8"/><stop offset="1" stopColor="#e9b878" stopOpacity="0"/></radialGradient><linearGradient id="filWall" x2="0" y2="1"><stop stopColor="#8e7150"/><stop offset="1" stopColor="#3e342a"/></linearGradient></defs>
- <rect width="1080" height="1920" fill="url(#filSky)"/><g style={{filter:"saturate(1.2) contrast(1.14) brightness(1.1)"}}><g transform={shotTransforms[shotIndex]}><circle cx={dawn?780:abrahah?300:850} cy={dawn?450:abrahah?500:600} r="390" fill="url(#filSun)" opacity={birds||stones||aftermath ? .35 : .85}/>
+ <rect width="1080" height="1920" fill="url(#filSky)"/><g style={{filter:"saturate(1.2) contrast(1.14) brightness(1.1)"}}><g transform={shotTransform}><circle cx={dawn?780:abrahah?300:850} cy={dawn?450:abrahah?500:600} r="390" fill="url(#filSun)" opacity={birds||stones||aftermath ? .35 : .85}/>
  <g opacity=".48"><path d="M-50 930 L130 680 300 820 480 620 660 830 820 650 1100 850 L1100 1550 -50 1550Z" fill="#293033"/><path d="M-50 1110 L180 870 330 1030 520 820 700 1010 890 800 1120 1030 L1120 1600 -50 1600Z" fill="#3b403d"/></g>
  <path d="M0 1450 Q260 1340 540 1435 T1080 1390 L1080 1920 0 1920Z" fill="url(#filGround)"/>
  {opening?<g><SkyClouds frame={frame}/><Soldiers frame={frame} count={22} scale={1.15}/><Elephant frame={frame} x={590} y={1170} scale={1.05}/><Banners frame={frame} count={12}/><Tents frame={frame} count={4}/><RockField frame={frame}/><Dust frame={frame} count={58}/></g>:null}
