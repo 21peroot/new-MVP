@@ -294,19 +294,18 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   const fadeIn=crossfadeIn?interpolate(frame,[0,TRANSITION_FRAMES],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:"clamp",extrapolateRight:"clamp"}):1;
   // Keep the outgoing scene fully opaque; the incoming scene dissolves over it.
   const sceneOpacity=fadeIn;
-  const words=(scene.narration??"").trim().split(/\s+/).filter(Boolean);
-  const fallbackChunks:string[]=[];
-  for(let i=0;i<words.length;i+=7) fallbackChunks.push(words.slice(i,i+7).join(" "));
+  const words=(scene.narration??"").trim().split(/\\s+/).filter(Boolean);
   const alignedCues=scene.narration_cues??[];
-  const captionCue=alignedCues.length
-    ? [...alignedCues].reverse().find(cue=>frame>=cue.start_frame&&frame<cue.end_frame)
-    : undefined;
-  const captionIndex=fallbackChunks.length?Math.min(fallbackChunks.length-1,Math.floor(progress*fallbackChunks.length)):-1;
-  const caption=captionCue?.text??(alignedCues.length?"":captionIndex>=0?fallbackChunks[captionIndex]:"");
-  const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
+  const activeCueIndex=alignedCues.findIndex(cue=>frame>=cue.start_frame&&frame<cue.end_frame);
+  const captionCue=activeCueIndex>=0?alignedCues[activeCueIndex]:undefined;
+  const groupCount=Math.ceil(words.length/5);
+  const fallbackGroupIndex=groupCount?Math.min(groupCount-1,Math.floor(progress*groupCount)):-1;
+  const groupIndex=activeCueIndex>=0?Math.floor(activeCueIndex/5):fallbackGroupIndex;
+  const caption=groupIndex>=0?words.slice(groupIndex*5,groupIndex*5+5).join(" "):"";
+  const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID").replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu,"");
   const localProgress=captionCue
     ? (frame-captionCue.start_frame)/Math.max(1,captionCue.end_frame-captionCue.start_frame)
-    : fallbackChunks.length?progress*fallbackChunks.length-captionIndex:0;
+    : groupCount?progress*groupCount-fallbackGroupIndex:0;
   const intent=`${scene.visual.brief} ${scene.visual.mood??""} ${scene.visual.weather??""}`.toLowerCase();
   const calm=/calm|peaceful|serene|quiet|dawn|sunrise|tenang|damai|fajar|teduh/.test(intent);
   const stormy=/storm|rain|thunder|lightning|flood|tempest|badai|hujan|kilat|banjir|gelombang/.test(intent);
@@ -324,13 +323,13 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
       <CinematicFinish frame={frame} intensity={calm ? 0.72 : 1}/>
       <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 220px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
         {index===0?<div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:64,lineHeight:1.08,color:"#fff",marginBottom:18,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{title}</div>:null}
-        {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?48:34,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:12,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
+        {/* Scene heading text intentionally hidden; keep only the opening project title. */}
         {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
           textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:interpolate(localProgress,[0,.12,.9,1],[0,1,1,0.94],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}),transform:`translateY(${interpolate(localProgress,[0,.16],[18,0],{extrapolateRight:"clamp"})}px)`}}>
           {caption.split(/(\s+)/).map((part,wordIndex)=>{
             const normalized=part.trim().toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
             const highlighted=!!activeWord&&normalized===activeWord;
-            return <span key={wordIndex} style={highlighted?{color:"#17202a",background:"#f2cf83",borderRadius:5,padding:"0 3px",boxShadow:"0 0 14px rgba(242,207,131,.48)"}:{}}>{part}</span>;
+            return <span key={wordIndex} style={highlighted?{color:"#fff7e9",WebkitTextStroke:"1.7px #f2cf83",textShadow:"0 0 9px rgba(242,207,131,.7),0 3px 18px rgba(0,0,0,.95)"}:{}}>{part}</span>;
           })}
           <div style={{width:Math.min(210,caption.length*4.1),height:3,background:"linear-gradient(90deg,#e6c58d,transparent)",marginTop:7,transform:"rotate(-1.4deg)",transformOrigin:"left"}}/>
         </div>:null}
