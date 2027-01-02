@@ -144,13 +144,12 @@ class GeminiTTSProvider:
 class GeminiTTSRouter:
     """Route narration through ordered models with a strict per-model request budget."""
 
-    # Full Gemini 3.8 Flash TTS is temporarily excluded because its
-    # daily quota is already exhausted. Re-enable via GEMINI_TTS_MODELS
-    # after quota recovery.
+    # Use only the current Gemini 3.8 speech models. The 3.1 preview is
+    # legacy/retired, and Gemini 2.5 preview TTS models have shut down.
+    # Full Flash remains the fallback when Lite is rate-limited.
     DEFAULT_MODELS = (
         "gemini-3.8-flash-lite-tts",
-        "gemini-3.1-flash-tts-preview",
-        "gemini-2.5-flash-tts",
+        "gemini-3.8-flash-tts",
     )
     FALLBACK_HTTP_STATUSES = {403, 404, 429, 500, 502, 503, 504}
 
