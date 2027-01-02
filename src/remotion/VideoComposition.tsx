@@ -299,7 +299,7 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   for(let i=0;i<words.length;i+=7) fallbackChunks.push(words.slice(i,i+7).join(" "));
   const alignedCues=scene.narration_cues??[];
   const captionCue=alignedCues.length
-    ? alignedCues.find(cue=>frame>=cue.start_frame&&frame<cue.end_frame)
+    ? [...alignedCues].reverse().find(cue=>frame>=cue.start_frame&&frame<cue.end_frame)
     : undefined;
   const captionIndex=fallbackChunks.length?Math.min(fallbackChunks.length-1,Math.floor(progress*fallbackChunks.length)):-1;
   const caption=captionCue?.text??(alignedCues.length?"":captionIndex>=0?fallbackChunks[captionIndex]:"");
