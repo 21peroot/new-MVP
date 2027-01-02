@@ -576,7 +576,16 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             "-b:a", "192k", "-movflags", "+faststart", str(normalized),
         ], check=True, capture_output=True)
         normalized.replace(output)
-        expected = item.total_frames / item.output.fps
+        # Remotion shortens the composition by the overlap used for each cross-fade.
+        # Scene durations include those overlap frames so each narration chunk remains
+        # fully covered; QC must compare against the effective composition duration.
+        transition_overlap_frames = 36
+        effective_frames = item.total_frames - sum(
+            transition_overlap_frames
+            for scene_index, scene in enumerate(item.scenes[:-1])
+            if scene.transition_out == "fade"
+        )
+        expected = max(1, effective_frames) / item.output.fps
         report = run_qc(output, item.output.width, item.output.height, item.output.fps,
                         expected, audio_required=True)
         report["warnings"] = warnings
