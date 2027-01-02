@@ -1,0 +1,220 @@
+{
+  "schema_version": "1.0",
+  "project_id": "api-yang-menjadi-dingin",
+  "title": "Api yang Menjadi Dingin",
+  "language": "id-ID",
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "duration_target_seconds": 45
+  },
+  "scenes": [
+    {
+      "scene_id": "scene-01-kemarahan-kaum",
+      "duration_frames": 210,
+      "narration": "Kaum Nabi Ibrahim berkata, bakarlah dia dan tolonglah tuhan-tuhan kalian, jika kalian hendak bertindak. Mereka membela berhala.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Kemarahan kaum Nabi Ibrahim di kota kuno Mesopotamia setelah seruan mereka untuk membela berhala",
+        "subject": "kerumunan warga kuno yang marah, bergerak dan menunjuk ke arah pusat kota serta berhala batu yang rusak",
+        "environment": "alun-alun kota Mesopotamia dengan bangunan bata lumpur, obor, patung berhala batu dan lorong berdebu",
+        "action": "warga bergerak mendekat, mengangkat tangan, menunjuk dan berdebat dengan gestur tegas",
+        "mood": "tegang, mengancam, historis dan khidmat",
+        "time_of_day": "senja gelap",
+        "weather": "angin gurun dan debu tipis",
+        "supporting_elements": [
+          "dua patung berhala batu retak di panggung rendah",
+          "obor menyala dan kain-kain kota bergerak tertiup angin"
+        ],
+        "visual_constraints": [
+          "tidak menampilkan Nabi Ibrahim pada adegan ini",
+          "tanpa tulisan modern, logo atau objek modern",
+          "hindari kekerasan grafis"
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "API YANG MENJADI DINGIN"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-02-persiapan-api",
+      "duration_frames": 210,
+      "narration": "Mereka menyiapkan api untuk menjalankan keputusan itu. Kayu terus ditumpuk.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Persiapan tumpukan kayu besar untuk menyalakan api di luar kota kuno",
+        "subject": "dua pekerja kuno yang membawa batang kayu besar dan menyusunnya bersama tumpukan kayu",
+        "environment": "lapangan berbatu di pinggir kota Mesopotamia, tungku kayu besar dan tembok kota di kejauhan",
+        "action": "para pekerja berjalan membawa kayu, menurunkannya, lalu menyusun batang-batang kayu hingga tumpukan semakin tinggi",
+        "mood": "mengancam, sibuk dan penuh ketegangan",
+        "time_of_day": "malam mulai turun",
+        "weather": "angin kering dan percikan bara",
+        "supporting_elements": [
+          "tumpukan kayu yang terus bertambah",
+          "obor yang mulai menyalakan bagian bawah tumpukan"
+        ],
+        "visual_constraints": [
+          "karakter anonim tanpa detail wajah",
+          "tidak menggambarkan cara Nabi Ibrahim dimasukkan ke api",
+          "tanpa objek modern atau tulisan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [
+        "API MULAI DISIAPKAN"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-03-kobaran-api",
+      "duration_frames": 240,
+      "narration": "Mereka mengira kobaran api akan mengakhiri perjuangan Ibrahim. Asap pekat membumbung tinggi.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Kobaran api raksasa menjulang di lapangan malam, menjadi pusat visual yang menguasai seluruh bingkai",
+        "subject": "kobaran api besar yang menjulang, lidah api berlapis dan bara beterbangan",
+        "environment": "lapangan berbatu di luar kota kuno pada malam hari dengan siluet tembok kota jauh di belakang",
+        "action": "api menjalar di tumpukan kayu, membesar, menjulang dan berputar diterpa angin sementara bara terangkat ke langit",
+        "mood": "dahsyat, mencekam dan monumental",
+        "time_of_day": "malam pekat",
+        "weather": "angin panas, asap tebal dan percikan bara",
+        "supporting_elements": [
+          "asap berlapis yang bergerak naik",
+          "cahaya api memantul pada batu dan dinding kota"
+        ],
+        "visual_constraints": [
+          "tidak menampilkan korban atau penderitaan grafis",
+          "tidak menampilkan Nabi Ibrahim dalam adegan kobaran ini",
+          "tanpa objek modern, teks atau watermark bawaan"
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "KOBARAN YANG DAHSYAT"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-04-nabi-ibrahim-di-hadapan-api",
+      "duration_frames": 210,
+      "narration": "Namun, Allah berkehendak lain. Api itu tidak berkuasa atas hamba-Nya. Ibrahim tetap teguh.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Sosok Nabi Ibrahim berdiri tenang di tengah kobaran api, ditampilkan hanya dari belakang sebagai siluet tanpa wajah",
+        "subject": "satu sosok berjubah yang mewakili Nabi Ibrahim, terlihat sepenuhnya dari belakang, tanpa detail wajah",
+        "environment": "ruang di tengah kobaran api raksasa dengan cahaya jingga, asap berputar dan lantai batu",
+        "action": "sosok berjubah berdiri tegak dan tenang, kain jubah bergerak lembut tertiup arus panas sementara api bergolak di sekelilingnya",
+        "mood": "khidmat, penuh keteguhan dan menegangkan",
+        "time_of_day": "malam dengan cahaya api",
+        "weather": "asap dan arus panas yang berputar",
+        "supporting_elements": [
+          "lingkaran cahaya redup di sekitar sosok",
+          "bara bergerak melewati latar tanpa menyentuh sosok"
+        ],
+        "visual_constraints": [
+          "Nabi Ibrahim hanya dari belakang atau siluet anonim",
+          "wajah tidak boleh terlihat dalam bentuk apa pun, termasuk pantulan atau bayangan",
+          "tanpa detail wajah, profil atau sudut depan",
+          "tidak menampilkan kekerasan atau luka"
+        ]
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "PERTOLONGAN ALLAH"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-05-mukjizat-api-dingin",
+      "duration_frames": 270,
+      "narration": "Allah berfirman: Wahai api, jadilah dingin dan keselamatan bagi Ibrahim.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Mukjizat perubahan api menjadi dingin dan keselamatan, warna kobaran berubah dari jingga menjadi putih kebiruan",
+        "subject": "kobaran api yang berubah menjadi cahaya putih kebiruan dan aliran kabut sejuk di sekitar sosok berjubah",
+        "environment": "ruang api yang perlahan berubah menjadi ruang bercahaya lembut dengan partikel dan gelombang udara",
+        "action": "lidah api melambat dan mengecil, warna jingga berganti putih kebiruan, bara meredup lalu berubah menjadi partikel cahaya sejuk yang mengalir mengitari sosok",
+        "mood": "agung, ajaib, damai dan penuh keselamatan",
+        "time_of_day": "malam berubah menjadi cahaya lembut",
+        "weather": "kabut sejuk, partikel bercahaya dan udara tenang",
+        "supporting_elements": [
+          "gelombang cahaya putih kebiruan menyebar perlahan",
+          "cincin cahaya halus dan bara yang padam satu per satu"
+        ],
+        "visual_constraints": [
+          "Nabi Ibrahim hanya tampak dari belakang tanpa wajah",
+          "jangan menggambarkan api sebagai sosok atau kekuatan mandiri",
+          "hindari simbol sihir atau mantra; mukjizat terjadi atas perintah Allah",
+          "tanpa teks di dalam artwork"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "كُونِي بَرْدًا وَسَلَامًا عَلَىٰ إِبْرَاهِيمَ",
+        "JADILAH DINGIN DAN KESELAMATAN"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-06-keselamatan-ibrahim",
+      "duration_frames": 330,
+      "narration": "Mereka bermaksud mencelakakan Ibrahim, tetapi Allah menjadikan mereka pihak yang paling merugi. Allah menggagalkan tipu daya mereka.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Penutup damai setelah mukjizat, Nabi Ibrahim selamat di tengah suasana sejuk dan cahaya pagi yang lembut",
+        "subject": "sosok Nabi Ibrahim berjubah dari belakang berdiri tenang dan selamat di antara tumbuhan kecil dan kabut lembut",
+        "environment": "lapangan batu yang kini tenang dengan tumbuhan hijau sederhana, cahaya lembut dan sisa bara yang telah padam",
+        "action": "kabut sejuk bergerak perlahan, tumbuhan bergoyang lembut, sosok tetap berdiri tenang sementara cahaya pagi menyebar",
+        "mood": "damai, penuh syukur, khidmat dan memberi harapan",
+        "time_of_day": "fajar lembut",
+        "weather": "udara sejuk dan kabut tipis",
+        "supporting_elements": [
+          "tumbuhan kecil tumbuh di sela batu",
+          "sinar cahaya keemasan menembus kabut"
+        ],
+        "visual_constraints": [
+          "Nabi Ibrahim hanya dari belakang, wajah tidak pernah terlihat",
+          "tanpa wajah, pantulan atau bayangan menyerupai wajah",
+          "tidak menambahkan dialog atau kejadian di luar kisah",
+          "tanpa objek modern atau teks pada artwork"
+        ]
+      },
+      "camera": {
+        "movement": "slow_pull_out"
+      },
+      "on_screen_text": [
+        "ALLAH MAHA BERKUASA",
+        "QS. AL-ANBIYA: 68–70"
+      ],
+      "transition_out": "cut",
+      "audio_cues": []
+    }
+  ],
+  "audio": {
+    "narration_path": null,
+    "music_path": null,
+    "voice": "Kore"
+  },
+  "approval": {
+    "script": "approved",
+    "final": "pending"
+  }
+}

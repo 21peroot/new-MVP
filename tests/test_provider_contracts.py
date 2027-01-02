@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from engine.providers import CloudflareImageProvider, FreeFirstImageRouter, KlingVideoProvider, RunwayVideoProvider
+from engine.providers import CloudflareBackgroundRemover, CloudflareImageProvider, FreeFirstImageRouter, KlingVideoProvider, RunwayVideoProvider
 
 
 def test_cloudflare_uses_current_unified_request_and_accepts_image_bytes(tmp_path, monkeypatch):
@@ -142,3 +142,92 @@ def test_image_provider_order_can_isolate_cloudflare(monkeypatch):
     router = FreeFirstImageRouter()
     assert len(router.providers) == 1
     assert isinstance(router.providers[0], CloudflareImageProvider)
+
+
+def test_cloudflare_keeps_webp_extension_for_webp_response(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    webp = b"RIFF" + bytes([16, 0, 0, 0]) + b"WEBP" + b"fake-webp-data"
+    with patch("engine.providers._request", return_value=({"success": True, "result": {
+        "image": base64.b64encode(webp).decode()
+    }}, "application/json")):
+        output = CloudflareImageProvider().generate("test", tmp_path / "scene.png")
+    assert output.suffix == ".webp"
+    assert output.read_bytes() == webp
+
+
+def test_cloudflare_rejects_malformed_riff_image(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    malformed = b"RIFF" + b"\x10\x00\x00\x00" + b"NOPE" + b"not-webp"
+    with patch("engine.providers._request", return_value=({"success": True, "result": {
+        "image": base64.b64encode(malformed).decode()
+    }}, "application/json")):
+        with pytest.raises(RuntimeError, match="recognized PNG, JPEG or WebP"):
+            CloudflareImageProvider().generate("test", tmp_path / "scene.png")
+
+
+
+def test_image_dimensions_reject_non_vertical_or_unsupported_sizes(monkeypatch):
+    from engine.providers import _image_dimensions
+
+    monkeypatch.setenv("IMAGE_GENERATION_WIDTH", "1024")
+    monkeypatch.setenv("IMAGE_GENERATION_HEIGHT", "1024")
+    with pytest.raises(ValueError, match="9:16"):
+        _image_dimensions()
+
+    monkeypatch.setenv("IMAGE_GENERATION_WIDTH", "641")
+    monkeypatch.setenv("IMAGE_GENERATION_HEIGHT", "1152")
+    with pytest.raises(ValueError, match="multiples of 64"):
+        _image_dimensions()
+
+
+
+def _png_with_color_type(color_type: int) -> bytes:
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + b"\x00\x00\x00\x0dIHDR"
+        + b"\x00\x00\x02\x80\x00\x00\x04\x80"
+        + bytes([8, color_type, 0, 0, 0])
+        + b"\x00\x00\x00\x00"
+    )
+
+
+def test_cloudflare_background_removal_returns_transparent_png(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    source = tmp_path / "source.png"
+    source.write_bytes(_png_with_color_type(2))
+    cutout = _png_with_color_type(6)
+    seen = []
+
+    def fake_request(url, **kwargs):
+        seen.append((url, kwargs))
+        if url.endswith("/ai/run"):
+            return {"result": {"image": "https://images.invalid/cutout.png"}}, "application/json"
+        return cutout, "image/png"
+
+    with patch("engine.providers._request", side_effect=fake_request):
+        output = CloudflareBackgroundRemover().remove(source, tmp_path / "cutout.png")
+
+    assert output.read_bytes() == cutout
+    assert len(seen) == 2
+    assert seen[0][0].endswith("/accounts/account/ai/run")
+    payload = seen[0][1]["payload"]
+    assert payload["model"] == "bria/rmbg-3.0"
+    assert payload["input"]["image"].startswith("data:image/png;base64,")
+    assert payload["input"]["preserve_alpha"] is True
+
+
+def test_cloudflare_background_removal_rejects_opaque_result(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "account")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "token")
+    source = tmp_path / "source.png"
+    source.write_bytes(_png_with_color_type(2))
+    opaque = _png_with_color_type(2)
+    with patch("engine.providers._request", side_effect=[
+        ({"result": {"image": "https://images.invalid/opaque.png"}}, "application/json"),
+        (opaque, "image/png"),
+    ]):
+        with pytest.raises(RuntimeError, match="transparent PNG cutout"):
+            CloudflareBackgroundRemover().remove(source, tmp_path / "cutout.png")

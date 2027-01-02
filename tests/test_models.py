@@ -64,3 +64,43 @@ def test_visual_layer_rejects_invalid_opacity_and_dimensions():
     data["scenes"][0]["visual"]["layers"][0]["width"] = 0
     with pytest.raises(ValidationError):
         Project.model_validate(data)
+
+
+def test_visual_layer_accepts_cloud_drift_and_lightning_motion():
+    data = sample()
+    data["scenes"][0]["visual"]["layers"] = [
+        {"media_path": "test-assets/storm-clouds.svg", "movement": "cloud_drift"},
+        {"media_path": "test-assets/lightning-bolt.svg", "movement": "lightning"},
+    ]
+    project = Project.model_validate(data)
+    assert [layer.movement for layer in project.scenes[0].visual.layers] == ["cloud_drift", "lightning"]
+
+
+
+def test_timeline_expands_to_narration_duration_without_changing_scene_proportions():
+    data = sample()
+    data["scenes"] = [
+        {"scene_id": "s1", "duration_frames": 300, "transition_out": "fade",
+         "visual": {"mode": "procedural", "brief": "first"}},
+        {"scene_id": "s2", "duration_frames": 600,
+         "visual": {"mode": "procedural", "brief": "second"}},
+    ]
+    project = Project.model_validate(data)
+    project.fit_timeline_to_audio(60.0)
+    assert project.timeline_frames == 1800
+    assert sum(scene.duration_frames for scene in project.scenes) == 1824
+    assert project.scenes[0].duration_frames == 608
+    assert project.scenes[1].duration_frames == 1216
+
+
+def test_timeline_can_shrink_to_shorter_narration():
+    data = sample()
+    data["scenes"] = [
+        {"scene_id": "s1", "duration_frames": 600, "transition_out": "fade",
+         "visual": {"mode": "procedural", "brief": "first"}},
+        {"scene_id": "s2", "duration_frames": 600,
+         "visual": {"mode": "procedural", "brief": "second"}},
+    ]
+    project = Project.model_validate(data)
+    project.fit_timeline_to_audio(20.0)
+    assert project.timeline_frames == 600

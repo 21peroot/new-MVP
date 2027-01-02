@@ -25,7 +25,7 @@ class VisualLayerSpec(BaseModel):
     height: float = Field(default=100, gt=0, le=300)
     opacity: float = Field(default=1, ge=0, le=1)
     z_index: int = Field(default=1, ge=0, le=100)
-    movement: Literal["static", "drift", "rise", "sway", "slow_push_in"] = "static"
+    movement: Literal["static", "drift", "rise", "sway", "slow_push_in", "cloud_drift", "lightning"] = "static"
     blend_mode: Literal["normal", "screen", "multiply", "overlay", "lighten"] = "screen"
 
 class VisualSpec(BaseModel):
@@ -37,6 +37,14 @@ class VisualSpec(BaseModel):
 
     layers: list[VisualLayerSpec] = Field(default_factory=list)
     composition: Literal["single", "layered"] = "layered"
+    subject: str | None = None
+    environment: str | None = None
+    action: str | None = None
+    mood: str | None = None
+    time_of_day: str | None = None
+    weather: str | None = None
+    supporting_elements: list[str] = Field(default_factory=list)
+    visual_constraints: list[str] = Field(default_factory=list)
 
 class CameraSpec(BaseModel):
     movement: Literal["static", "slow_push_in", "slow_pull_out", "slow_pan"] = "static"
@@ -47,10 +55,16 @@ class AudioCue(BaseModel):
     duration_frames: int | None = Field(default=None, gt=0)
     volume: float = Field(default=0.8, ge=0.0, le=1.0)
 
+class NarrationCue(BaseModel):
+    start_frame: int = Field(ge=0)
+    end_frame: int = Field(gt=0)
+    text: str
+
 class Scene(BaseModel):
     scene_id: str
     duration_frames: int = Field(gt=0)
     narration: str = ""
+    narration_cues: list[NarrationCue] = Field(default_factory=list)
     visual: VisualSpec
     camera: CameraSpec = Field(default_factory=CameraSpec)
     on_screen_text: list[str] = Field(default_factory=list)
@@ -89,6 +103,44 @@ class Project(BaseModel):
         if self.approval.script != "approved":
             raise ValueError("Script must be approved before production")
         return self
+    def fit_timeline_to_audio(self, audio_seconds: float) -> None:
+        """Resize scene frames to the narration duration without changing audio speed."""
+        if audio_seconds <= 0:
+            raise ValueError("Narration duration must be positive")
+        target_frames = max(1, round(audio_seconds * self.output.fps))
+        overlaps = sum(1 for scene in self.scenes[:-1] if scene.transition_out == "fade")
+        target_scene_frames = target_frames + overlaps * 24
+        original_total = sum(scene.duration_frames for scene in self.scenes)
+        exact = [scene.duration_frames * target_scene_frames / original_total for scene in self.scenes]
+        allocated = [max(1, int(value)) for value in exact]
+        difference = target_scene_frames - sum(allocated)
+        if difference > 0:
+            order = sorted(range(len(exact)), key=lambda index: exact[index] - int(exact[index]), reverse=True)
+            for index in range(difference):
+                allocated[order[index % len(order)]] += 1
+        elif difference < 0:
+            order = sorted(range(len(exact)), key=lambda index: exact[index] - int(exact[index]))
+            remaining = -difference
+            while remaining:
+                changed = False
+                for index in order:
+                    if allocated[index] > 1:
+                        allocated[index] -= 1
+                        remaining -= 1
+                        changed = True
+                        if remaining == 0:
+                            break
+                if not changed:
+                    raise ValueError("Narration is too short to fit the minimum scene durations")
+        for scene, frames in zip(self.scenes, allocated):
+            scene.duration_frames = frames
+
     @property
     def total_frames(self) -> int:
         return sum(scene.duration_frames for scene in self.scenes)
+
+    @property
+    def timeline_frames(self) -> int:
+        """Effective timeline length after 24-frame overlaps on fade transitions."""
+        overlaps = sum(1 for scene in self.scenes[:-1] if scene.transition_out == "fade")
+        return self.total_frames - overlaps * 24

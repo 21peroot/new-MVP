@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 import typer
 from rich import print
-from .models import Project
+from .models import NarrationCue, Project
 from .storage import ensure_project_dirs, write_json, sha256_file
 from .state import StateStore
 from .qc import run_qc
@@ -140,7 +140,7 @@ def generate_presenter(script: str, output: Path = typer.Option(Path("public/ai/
 def validate(project: Path = typer.Argument(..., exists=True, readable=True)):
     """Validate project schema, script approval, and scene timing."""
     item = load_project(project)
-    print(f"[green]Valid[/green] {item.project_id}: {len(item.scenes)} scenes, {item.total_frames} frames ({item.total_frames/item.output.fps:.2f}s)")
+    print(f"[green]Valid[/green] {item.project_id}: {len(item.scenes)} scenes, {item.timeline_frames} effective frames ({item.timeline_frames/item.output.fps:.2f}s)")
 
 @app.command()
 def prepare(project: Path = typer.Argument(..., exists=True, readable=True),
@@ -167,14 +167,27 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
     from .visual_assets import plan_scene_layers, prompt_digest
 
     router = None
+    background_remover = None
+    cutouts_enabled = os.getenv("CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL", "false").lower() == "true"
     generated_count = 0
-    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "24")))
+    max_assets = max(0, int(os.getenv("MAX_LAYERED_AI_ASSETS", "42")))
+    raster_tag = (
+        f"Requested raster: {os.getenv('IMAGE_GENERATION_WIDTH', '576')}x"
+        f"{os.getenv('IMAGE_GENERATION_HEIGHT', '1024')} pixels."
+    )
+
+    def raster_prompt(prompt: str) -> str:
+        return f"{prompt}\\n{raster_tag}"
 
     def generate_cached(prompt: str, relative: str) -> str:
         nonlocal router, generated_count
         destination = _public_file(relative)
-        if destination.is_file() and destination.stat().st_size > 1024:
-            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        # Providers may return PNG, JPEG or WebP regardless of the requested suffix.
+        # Check all supported image suffixes so generated assets are actually cached.
+        candidates = [destination.with_suffix(ext) for ext in (".png", ".jpg", ".jpeg", ".webp")]
+        for cached in candidates:
+            if cached.is_file() and cached.stat().st_size > 1024:
+                return cached.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         if generated_count >= max_assets:
             raise RuntimeError(
                 f"Layered AI asset budget reached ({max_assets}); increase MAX_LAYERED_AI_ASSETS explicitly"
@@ -184,6 +197,18 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         generated_count += 1
         generated = router.generate(prompt, destination)
         return generated.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
+    def remove_background_cached(media_path: str, relative: str) -> str:
+        nonlocal background_remover
+        destination = _public_file(relative)
+        if destination.is_file() and destination.stat().st_size > 1024:
+            return destination.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+        if background_remover is None:
+            from .providers import CloudflareBackgroundRemover
+            background_remover = CloudflareBackgroundRemover()
+        source = _public_file(media_path)
+        output = background_remover.remove(source, destination)
+        return output.resolve().relative_to((ROOT / "public").resolve()).as_posix()
 
     for scene in item.scenes:
         visual = scene.visual
@@ -207,19 +232,52 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         if visual.mode != "ai":
             continue
 
-        base_prompt = (visual.prompt or visual.brief) + (
-            ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
-            "safe crop margins, coherent environment, no text or watermark."
+        plans = (
+            plan_scene_layers(
+                scene.scene_id,
+                visual.brief,
+                visual.prompt or visual.brief,
+                visual.model_dump(mode="python"),
+            )
+            if visual.composition == "layered" and not visual.layers
+            else []
         )
+        environment_plan = next((plan for plan in plans if plan.role == "environment"), None)
+
         if visual.media_path:
             media = _public_file(visual.media_path)
             if not media.is_file():
                 raise FileNotFoundError(f"Scene {scene.scene_id} media not found: {media}")
-        else:
-            digest = prompt_digest(base_prompt)
+            # A supplied base plate already owns the environment; do not generate
+            # a second, competing environment layer over it.
+            plans = [plan for plan in plans if plan.role != "environment"]
+        elif environment_plan is not None:
+            # In layered mode the environment plate is the base image. The
+            # remaining plans are transparent/isolated motion layers, preventing
+            # duplicated subjects and mismatched full-scene compositions.
+            digest = prompt_digest(raster_prompt(environment_plan.prompt))
             try:
                 visual.media_path = generate_cached(
-                    base_prompt, f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
+                    raster_prompt(environment_plan.prompt),
+                    f"ai/{project_id}-{scene.scene_id}-environment-{digest}.png",
+                )
+                plans = [plan for plan in plans if plan.role != "environment"]
+            except Exception as exc:
+                visual.mode = "procedural"
+                reason = " ".join(str(exc).split())[:500]
+                warnings.append(
+                    f"{scene.scene_id}: environment AI visual fallback to procedural: {reason}"
+                )
+                continue
+        else:
+            base_prompt = (visual.prompt or visual.brief) + (
+                ". Vertical 9:16 cinematic documentary realism, clear focal subject, "
+                "safe crop margins, coherent environment, no text or watermark."
+            )
+            digest = prompt_digest(raster_prompt(base_prompt))
+            try:
+                visual.media_path = generate_cached(
+                    raster_prompt(base_prompt), f"ai/{project_id}-{scene.scene_id}-base-{digest}.png"
                 )
             except Exception as exc:
                 visual.mode = "procedural"
@@ -230,22 +288,46 @@ def _prepare_visuals(item: Project, project_id: str, storage: Path) -> list[str]
         if visual.composition != "layered" or visual.layers:
             continue
 
-        plans = plan_scene_layers(scene.scene_id, visual.brief, visual.prompt or visual.brief)
         for plan in plans:
-            digest = prompt_digest(plan.prompt)
+            digest = prompt_digest(raster_prompt(plan.prompt))
             relative = f"ai/{project_id}-{scene.scene_id}-{plan.role}-{digest}.png"
             try:
-                media_path = generate_cached(plan.prompt, relative)
-                visual.layers.append({
+                media_path = generate_cached(raster_prompt(plan.prompt), relative)
+                blend_mode = plan.blend_mode
+                if plan.role == "focal-subject" or plan.role.startswith("support-"):
+                    if cutouts_enabled:
+                        import hashlib
+                        source_bytes = _public_file(media_path).read_bytes()
+                        source_digest = hashlib.sha256(source_bytes).hexdigest()[:12]
+                        cutout_model = os.getenv("CLOUDFLARE_BACKGROUND_REMOVAL_MODEL", "bria/rmbg-3.0")
+                        cutout_digest = prompt_digest(f"{source_digest}:{cutout_model}")
+                        cutout_relative = relative.removesuffix(".png") + f"-{cutout_digest}-cutout.png"
+                        media_path = remove_background_cached(media_path, cutout_relative)
+                        blend_mode = "normal"
+                    else:
+                        # Until a transparent cutout is enabled, use a black-plate
+                        # screen composite instead of covering the base environment.
+                        blend_mode = "screen"
+                from .models import VisualLayerSpec
+                visual.layers.append(VisualLayerSpec.model_validate({
                     "media_path": media_path,
                     "role": plan.role,
                     "x": plan.x, "y": plan.y,
                     "width": plan.width, "height": plan.height,
                     "opacity": plan.opacity, "z_index": plan.z_index,
-                    "movement": plan.movement, "blend_mode": plan.blend_mode,
-                })
+                    "movement": plan.movement, "blend_mode": blend_mode,
+                }))
             except Exception as exc:
                 reason = " ".join(str(exc).split())[:350]
+                if cutouts_enabled and (
+                    plan.role == "focal-subject" or plan.role.startswith("support-")
+                ):
+                    # When transparent cutouts are explicitly enabled, silently
+                    # dropping a subject layer would produce a misleadingly
+                    # successful but visually incomplete production render.
+                    raise RuntimeError(
+                        f"{scene.scene_id}/{plan.role}: required background removal failed: {reason}"
+                    ) from exc
                 warnings.append(f"{scene.scene_id}/{plan.role}: layer skipped: {reason}")
     return warnings
 
@@ -349,6 +431,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         source_checksum,
         os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell"),
         os.getenv("AI_HORDE_MAX_WAIT_SECONDS", "240"),
+        os.getenv("IMAGE_PROVIDER_ORDER", "cloudflare,horde"),
+        os.getenv("CLOUDFLARE_IMAGE_STEPS", "4"),
+        os.getenv("IMAGE_GENERATION_WIDTH", "640"),
+        os.getenv("IMAGE_GENERATION_HEIGHT", "1152"),
+        os.getenv("MAX_LAYERED_AI_ASSETS", "42"),
+        os.getenv("CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL", "false"),
+        os.getenv("CLOUDFLARE_BACKGROUND_REMOVAL_MODEL", "bria/rmbg-3.0"),
         json.dumps(asset_signatures, sort_keys=True),
         json.dumps(media_signatures, sort_keys=True),
     )
@@ -371,13 +460,17 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"),
-        os.getenv("GEMINI_TTS_STYLE", ""), item.audio.voice, "audio-fit-v1",
+        os.getenv("GEMINI_TTS_MODELS", "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview,gemini-2.5-flash-tts"),
+        os.getenv("GEMINI_TTS_MAX_REQUESTS_PER_MODEL", "3"),
+        os.getenv("GEMINI_TTS_CHUNK_WORDS", "18"),
+        (os.getenv("GEMINI_TTS_STYLE") or "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."),
+        item.audio.voice, "audio-chunk-sync-v6-multi-model-cache",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
         if existing_audio.is_file():
             audio_input = checksum(audio_input, sha256_file(existing_audio))
-    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v2")
+    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v3-audio-duration")
     renderer_sources = sorted((ROOT / "src" / "remotion").glob("**/*"))
     renderer_signatures = {
         path.relative_to(ROOT).as_posix(): sha256_file(path)
@@ -387,7 +480,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         timeline_input,
         sha256_file(ROOT / "package.json"),
         json.dumps(renderer_signatures, sort_keys=True),
-        "renderer-v3",
+        "renderer-v4-audio-duration",
     )
     # File metadata makes QC rerun when a cached MP4 is externally replaced or
     # modified, even if its render inputs have not changed.
@@ -415,7 +508,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             tone_path.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run([
                 "ffmpeg", "-y", "-f", "lavfi", "-i",
-                "sine=frequency=440:duration=" + str(item.total_frames / item.output.fps),
+                "sine=frequency=440:duration=" + str(item.timeline_frames / item.output.fps),
                 "-ar", "24000", "-ac", "1", str(tone_path),
             ], check=True, capture_output=True)
             narration_path_holder["path"] = tone_path
@@ -429,30 +522,78 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             narration = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
             if not narration:
                 raise RuntimeError("Project has no narration text; refusing to render a silent production video")
-            from .gemini_tts import GeminiTTSProvider
+            from .gemini_tts import GeminiTTSRouter
+            import hashlib
+            import wave
+
+            max_per_model = max(1, int(os.getenv("GEMINI_TTS_MAX_REQUESTS_PER_MODEL", "3")))
+            chunk_words = max(7, int(os.getenv("GEMINI_TTS_CHUNK_WORDS", "18")))
+            router = GeminiTTSRouter(max_requests_per_model=max_per_model)
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
-            GeminiTTSProvider().synthesize(narration, item.audio.voice, audio_path)
-        audio_probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
-            check=True, capture_output=True, text=True,
-        )
-        audio_seconds = float(audio_probe.stdout.strip())
-        expected_seconds = item.total_frames / item.output.fps
-        tempo = audio_seconds / expected_seconds
-        if tempo < 0.80 or tempo > 1.12:
-            raise RuntimeError(
-                f"Narration length {audio_seconds:.1f}s cannot fit the {expected_seconds:.1f}s timeline "
-                "without unnatural speed changes. Expand or shorten the approved script."
+            audio_path.parent.mkdir(parents=True, exist_ok=True)
+            temp_dir = audio_path.parent / f"{item.project_id}-narration-chunks"
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            combined_frames = bytearray()
+            sample_rate = 24000
+            total_samples = 0
+            style = os.getenv("GEMINI_TTS_STYLE", "").strip() or (
+                "Natural Indonesian documentary narration; clear diction; warm, confident, moderate pace."
             )
-        if abs(tempo - 1.0) > 0.015:
-            fitted_path = _public_file(f"audio/{item.project_id}-narration-fitted.wav")
-            fitted_path.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([
-                "ffmpeg", "-y", "-i", str(audio_path), "-af", f"atempo={tempo:.5f}",
-                "-t", f"{expected_seconds:.3f}", "-c:a", "pcm_s16le", str(fitted_path),
-            ], check=True, capture_output=True)
-            audio_path = fitted_path
+
+            def read_cached_chunk(path: Path):
+                if not path.is_file() or path.stat().st_size <= 44:
+                    return None
+                try:
+                    with wave.open(str(path), "rb") as cached:
+                        params = cached.getparams()
+                        if (params.nchannels != 1 or params.sampwidth != 2
+                                or params.framerate != sample_rate or params.nframes <= 0):
+                            return None
+                        frames = cached.readframes(params.nframes)
+                        if not frames or not any(frames):
+                            return None
+                        return frames, len(frames) // params.sampwidth
+                except (wave.Error, EOFError):
+                    return None
+
+            for scene_index, scene in enumerate(item.scenes):
+                scene.narration_cues = []
+                words = scene.narration.strip().split()
+                chunks = [" ".join(words[index:index + chunk_words])
+                          for index in range(0, len(words), chunk_words)]
+                scene_start_samples = total_samples
+                for chunk_index, chunk in enumerate(chunks):
+                    cache_key = hashlib.sha256(
+                        f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{style}".encode("utf-8")
+                    ).hexdigest()[:16]
+                    chunk_path = temp_dir / f"scene-{scene_index:02d}-chunk-{chunk_index:03d}-{cache_key}.wav"
+                    cached_audio = read_cached_chunk(chunk_path)
+                    if cached_audio is None:
+                        router.synthesize(chunk, item.audio.voice, chunk_path)
+                        cached_audio = read_cached_chunk(chunk_path)
+                    if cached_audio is None:
+                        raise RuntimeError(f"Cached/generated narration chunk is invalid: {chunk_path.name}")
+                    frames, chunk_samples = cached_audio
+                    start_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    total_samples += chunk_samples
+                    end_frame = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                    scene.narration_cues.append(NarrationCue(
+                        start_frame=start_frame,
+                        end_frame=max(start_frame + 1, end_frame),
+                        text=chunk,
+                    ))
+                    combined_frames.extend(frames)
+                scene_audio_frames = round((total_samples - scene_start_samples) * item.output.fps / sample_rate)
+                overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
+                scene.duration_frames = max(1, scene_audio_frames + overlap)
+            with wave.open(str(audio_path), "wb") as output_wav:
+                output_wav.setnchannels(1)
+                output_wav.setsampwidth(2)
+                output_wav.setframerate(sample_rate)
+                output_wav.writeframes(bytes(combined_frames))
+            narration_path_holder["chunk_aligned"] = True
+        # Preserve the approved narration at its natural speed. The timeline
+        # is resized from the measured audio duration in make_timeline().
         narration_path_holder["path"] = audio_path
         return uri(audio_path)
 
@@ -465,7 +606,10 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             resolved = manifest.get(scene.scene_id, {})
             scene.visual.mode = resolved.get("mode", scene.visual.mode)
             scene.visual.media_path = resolved.get("media_path")
-            scene.visual.layers = resolved.get("layers", [])
+            from .models import VisualLayerSpec
+            scene.visual.layers = [
+                VisualLayerSpec.model_validate(layer) for layer in resolved.get("layers", [])
+            ]
 
         audio_state = state.get_stage(job_id, "audio") or {}
         audio_uri = audio_state.get("output_uri", "")
@@ -476,6 +620,21 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             item.audio.narration_path = audio_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
         except ValueError as exc:
             raise RuntimeError("Narration audio must be inside the Remotion public/ directory") from exc
+
+        duration_probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            check=True, capture_output=True, text=True,
+        )
+        audio_seconds = float(duration_probe.stdout.strip())
+        if not narration_path_holder.get("chunk_aligned"):
+            item.fit_timeline_to_audio(audio_seconds)
+        if not item.audio.music_path:
+            from .ambient_score import write_ambient_score
+            music_path = _public_file(f"audio/{item.project_id}-ambient-score.wav")
+            write_ambient_score(music_path, item.timeline_frames / item.output.fps)
+            item.audio.music_path = music_path.resolve().relative_to((ROOT / "public").resolve()).as_posix()
+
         if item.audio.music_path:
             music_path = _public_file(item.audio.music_path)
             if not music_path.is_file():
@@ -510,10 +669,10 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         subprocess.run([
             "ffmpeg", "-y", "-i", str(output), "-map", "0:v:0", "-map", "0:a:0",
             "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac",
-            "-b:a", "192k", "-movflags", "+faststart", str(normalized),
+            "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(normalized),
         ], check=True, capture_output=True)
         normalized.replace(output)
-        expected = item.total_frames / item.output.fps
+        expected = item.timeline_frames / item.output.fps
         report = run_qc(output, item.output.width, item.output.height, item.output.fps,
                         expected, audio_required=True)
         report["warnings"] = warnings

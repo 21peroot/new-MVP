@@ -61,6 +61,10 @@ def run_qc(
     report["checks"]["duration"] = abs(duration - expected_seconds) <= max(1.0, expected_seconds * .03)
     if audio:
         report["checks"]["aac"] = audio.get("codec_name") == "aac"
+        report["audio"]["sample_rate"] = int(audio.get("sample_rate", 0) or 0)
+        report["audio"]["channels"] = int(audio.get("channels", 0) or 0)
+        report["checks"]["audio_sample_rate_48khz"] = report["audio"]["sample_rate"] == 48000
+        report["checks"]["audio_stereo"] = report["audio"]["channels"] == 2
         audio_duration = float(audio.get("duration") or duration)
         report["audio"]["duration_seconds"] = audio_duration
         report["checks"]["audio_duration"] = audio_duration >= expected_seconds * .90

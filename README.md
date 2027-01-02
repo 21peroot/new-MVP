@@ -6,7 +6,7 @@ Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan id
 
 - Vertikal 9:16, 1080 × 1920, 30 FPS, preset 45 detik.
 - MP4 H.264 + AAC, narasi Indonesia wajib, musik/SFX opsional.
-- Subtitle draft SRT dan caption scene-level di video.
+- Subtitle SRT berbasis kelompok tujuh kata yang selaras dengan pergantian caption di video; timing masih estimasi per scene.
 - Human approval untuk klaim riset, naskah, dan video final.
 
 ## Stack dan prasyarat
@@ -86,7 +86,7 @@ Contoh struktur layer di dalam `visual`:
   ]
 }
 ```
-Untuk `visual.composition="layered"` (default), engine menyusun prompt aset tambahan berdasarkan konteks scene: misalnya kilat/hujan untuk banjir, bahtera dan spray untuk adegan kapal, siluet berjubah tampak belakang untuk adegan panggilan, figur kecil dan kabut untuk gunung, gelombang untuk klimaks, serta cahaya fajar untuk penutup. Aset disimpan dengan cache berbasis hash prompt, lalu Remotion mengomposisikannya memakai blend mode dan gerakan independen. `composition="single"` menonaktifkan pembuatan layer tambahan. `MAX_LAYERED_AI_ASSETS` membatasi jumlah aset baru per render (default 24); aset yang sudah tersimpan di cache tidak dihitung ulang. Generator tidak membuat video AI dan tidak memanggil Kling/Runway/HeyGen.
+Untuk `visual.composition="layered"` (default), engine membangun layer dari intent scene terstruktur: subjek, lingkungan, aksi, mood, waktu, cuaca, elemen pendukung, dan batasan visual. Jumlah layer dapat berubah sesuai kebutuhan scene; tidak ada daftar genre atau urutan enam adegan yang wajib. Remotion menerapkan gerak tiap layer dan kamera. Efek atmosfer juga membaca brief/mood/cuaca scene: hujan dan kilat tidak ditambahkan ke scene yang tidak membutuhkan badai. Untuk kisah Nabi Nuh, prompt aset menjaga penggambaran Nabi hanya dari belakang atau siluet anonim dan tidak menampilkan wajah, termasuk bayangan/refleksi. Aset disimpan dengan cache berbasis hash prompt dan ukuran raster. Gambar sumber dibuat vertikal 9:16 pada 576 × 1024 piksel secara default; `IMAGE_GENERATION_WIDTH` dan `IMAGE_GENERATION_HEIGHT` dapat diubah selama tetap kelipatan 64 dan rasio 9:16. `composition="single"` menonaktifkan pembuatan layer tambahan. `CLOUDFLARE_ENABLE_BACKGROUND_REMOVAL=true` mengaktifkan Bria RMBG 3.0 untuk membuat cutout transparan pada subjek dan elemen pendukung; fitur ini nonaktif secara default karena tarif Cloudflare yang tercantum adalah USD 0,018 per cutout. Untuk enam scene dengan satu subjek dan dua elemen pendukung per scene, estimasi layanan cutout sekitar USD 0,324; cache menghindari pemrosesan ulang. Tanpa cutout, subjek memakai komposit screen dengan latar hitam sebagai fallback. `MAX_LAYERED_AI_ASSETS` membatasi jumlah aset baru per render (default 42); aset yang sudah tersimpan di cache tidak dihitung ulang. Generator tidak membuat video AI dan tidak memanggil Kling/Runway/HeyGen.
 
 Registrasi dan review aset:
 
@@ -99,9 +99,9 @@ Aset berlisensi `UNVERIFIED`, belum direview, hilang, atau berubah setelah check
 
 ## Audio
 
-Gemini 3.8 Flash TTS memakai REST Interactions API `v1beta`, bukan endpoint `generateContent` lama. Output WAV diperiksa sebelum dimasukkan ke timeline. Musik opsional menggunakan `audio.music_path` relatif terhadap `public/` dan dicampur lebih rendah dari narasi. QC menolak stream audio hilang, terlalu pendek, atau hampir senyap.
+Gemini 3.8 Flash TTS memakai Gemini Developer API `generateContent` dengan `generationConfig.responseModalities=["AUDIO"]`, `speechConfig.voiceConfig.voice`, dan `contents[].parts[].speechMetadata.style` untuk arahan gaya. Teks narasi dikirim verbatim agar instruksi gaya tidak ikut dibacakan. Bahasa Indonesia dideteksi otomatis dari teks narasi; model dapat diubah melalui `GEMINI_TTS_MODEL`. Output WAV/PCM divalidasi sebelum dimasukkan ke timeline. Musik opsional menggunakan `audio.music_path` relatif terhadap `public/` dan dicampur lebih rendah dari narasi. QC menolak stream audio hilang, terlalu pendek, atau hampir senyap.
 
-Subtitle SRT saat ini bertingkat scene; timing kata-per-kata memerlukan forced alignment tambahan. Caption di video mengikuti pembagian teks scene, sehingga tetap perlu review manusia untuk ketepatan timing.
+Subtitle SRT dan caption di video memakai kelompok tujuh kata dengan pembagian durasi merata di dalam scene, sehingga pergantian caption SRT konsisten dengan renderer. Ini belum merupakan forced alignment fonem/kata terhadap audio; review manusia tetap diperlukan untuk ketepatan timing, jeda, dan pemenggalan kalimat.
 
 ## Provider berbayar
 
