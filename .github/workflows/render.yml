@@ -55,14 +55,11 @@ jobs:
             key="${file#storage/}"
             video-engine storage upload "$file" "$key"
           done < <(find storage/projects -type f \( -path '*/renders/*.mp4' -o -path '*/reports/qc.json' -o -path '*/subtitles/*.srt' \))
-      - name: Upload render and QC
+      - name: Upload final MP4 only
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-engine-output
-          path: |
-            storage/projects/**/renders/**
-            storage/projects/**/reports/**
-            storage/projects/**/subtitles/**
+          name: video-render-mp4
+          path: storage/projects/**/renders/*.mp4
           if-no-files-found: warn
           retention-days: 7
