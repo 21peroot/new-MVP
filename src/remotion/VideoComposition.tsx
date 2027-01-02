@@ -285,7 +285,7 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean }> = ({ projectId,title,scene,index,isLast }) => {
+const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean; audio?: Props["audio"] }> = ({ projectId,title,scene,index,isLast,audio }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
@@ -315,7 +315,7 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
   return (
     <AbsoluteFill style={{background:"#071522",overflow:"hidden",opacity:sceneOpacity}}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');`}</style>
-      <AbsoluteFill style={{overflow:"hidden",top:-90,height:"calc(100% + 180px)",transform:cameraTransform,transformOrigin:"center center"}}>
+      <AbsoluteFill style={{overflow:"hidden",top:-90,bottom:"auto",height:"calc(100% + 180px)",transform:cameraTransform,transformOrigin:"center center"}}>
         {media ? (isVideo?<OffthreadVideo src={staticFile(media)} muted style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<Img src={staticFile(media)} style={{width:"100%",height:"100%",objectFit:"cover"}}/>)
           : projectId === "api-yang-menjadi-dingin" ? <FireStoryArtwork sceneId={scene.scene_id} frame={frame}/> : projectId === "yang-tersembunyi-di-balik-dinding" ? <WallStoryArtwork sceneId={scene.scene_id} frame={frame}/> : <SceneArtwork sceneId={scene.scene_id} frame={frame}/>}
         {scene.visual.layers?.length?<VisualLayers layers={scene.visual.layers} frame={frame} duration={duration}/>:null}
@@ -366,7 +366,7 @@ export const VideoComposition: React.FC<Props> = ({project_id: propsProjectId,ti
   const sequences=scenes.map((scene,index)=>{
     const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-      <SceneVisual projectId={propsProjectId} title={propsTitle} scene={scene} index={index} isLast={index===scenes.length-1}/>
+      <SceneVisual projectId={propsProjectId} title={propsTitle} scene={scene} index={index} isLast={index===scenes.length-1} audio={audio}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
         durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
         <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
