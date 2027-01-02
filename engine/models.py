@@ -7,7 +7,6 @@ class OutputSpec(BaseModel):
     width: int = 1080
     height: int = 1920
     fps: int = 30
-    duration_target_seconds: int = 45
     @model_validator(mode="after")
     def validate_output(self):
         if self.width <= 0 or self.height <= 0 or self.fps <= 0:
@@ -68,6 +67,7 @@ class AudioSpec(BaseModel):
     narration_path: str | None = None
     music_path: str | None = None
     voice: str = "Kore"
+    spectrum: list[list[float]] = Field(default_factory=list)
 
 class ApprovalSpec(BaseModel):
     script: Literal["pending", "approved", "rejected"] = "pending"
