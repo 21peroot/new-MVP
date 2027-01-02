@@ -371,13 +371,13 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
     audio_input = checksum(
         source_checksum,
         "test-tone" if test_tone_audio else os.getenv("EDGE_TTS_VOICE", "id-ID-GadisNeural"),
-        item.audio.voice, "edge-tts-audio-fit-v1",
+        item.audio.voice, "edge-tts-chunk-cue-sync-v2",
     )
     if item.audio.narration_path:
         existing_audio = _public_file(item.audio.narration_path)
         if existing_audio.is_file():
             audio_input = checksum(audio_input, sha256_file(existing_audio))
-    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v2")
+    timeline_input = checksum(source_checksum, visual_input, audio_input, "timeline-v3-narration-driven")
     renderer_sources = sorted((ROOT / "src" / "remotion").glob("**/*"))
     renderer_signatures = {
         path.relative_to(ROOT).as_posix(): sha256_file(path)
@@ -387,7 +387,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         timeline_input,
         sha256_file(ROOT / "package.json"),
         json.dumps(renderer_signatures, sort_keys=True),
-        "renderer-v3",
+        "renderer-v4-cinematic-cue-sync",
     )
     # File metadata makes QC rerun when a cached MP4 is externally replaced or
     # modified, even if its render inputs have not changed.
@@ -425,34 +425,73 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
             audio_path = _public_file(item.audio.narration_path)
             if not audio_path.is_file():
                 raise FileNotFoundError(f"Narration audio file not found: {audio_path}")
+            # Existing externally supplied audio has no verified chunk alignment.
+            item.fit_timeline_to_audio(float(subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+                check=True, capture_output=True, text=True,
+            ).stdout.strip()))
         else:
-            narration = " ".join(scene.narration.strip() for scene in item.scenes if scene.narration.strip())
-            if not narration:
-                raise RuntimeError("Project has no narration text; refusing to render a silent production video")
+            import hashlib
+            import wave
             from .edge_tts import EdgeTTSProvider
+
+            provider = EdgeTTSProvider()
             audio_path = _public_file(f"audio/{item.project_id}-narration.wav")
-            EdgeTTSProvider().synthesize(narration, item.audio.voice, audio_path)
-        audio_probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-             "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
-            check=True, capture_output=True, text=True,
-        )
-        audio_seconds = float(audio_probe.stdout.strip())
-        expected_seconds = item.total_frames / item.output.fps
-        tempo = audio_seconds / expected_seconds
-        if tempo < 0.80 or tempo > 1.12:
-            raise RuntimeError(
-                f"Narration length {audio_seconds:.1f}s cannot fit the {expected_seconds:.1f}s timeline "
-                "without unnatural speed changes. Expand or shorten the approved script."
-            )
-        if abs(tempo - 1.0) > 0.015:
-            fitted_path = _public_file(f"audio/{item.project_id}-narration-fitted.wav")
-            fitted_path.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run([
-                "ffmpeg", "-y", "-i", str(audio_path), "-af", f"atempo={tempo:.5f}",
-                "-t", f"{expected_seconds:.3f}", "-c:a", "pcm_s16le", str(fitted_path),
-            ], check=True, capture_output=True)
-            audio_path = fitted_path
+            audio_path.parent.mkdir(parents=True, exist_ok=True)
+            temp_dir = audio_path.parent / f"{item.project_id}-edge-chunks"
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            sample_rate = 24000
+            combined = bytearray()
+            total_samples = 0
+            chunk_words = max(7, min(24, int(os.getenv("EDGE_TTS_CHUNK_WORDS", "16"))))
+
+            for scene_index, scene in enumerate(item.scenes):
+                scene.narration_cues = []
+                words = scene.narration.strip().split()
+                chunks = [" ".join(words[i:i + chunk_words]) for i in range(0, len(words), chunk_words)]
+                scene_start = total_samples
+                for chunk_index, chunk in enumerate(chunks):
+                    key = hashlib.sha256(
+                        f"{scene.scene_id}\\0{chunk}\\0{item.audio.voice}\\0{os.getenv('EDGE_TTS_VOICE','id-ID-GadisNeural')}".encode("utf-8")
+                    ).hexdigest()[:16]
+                    chunk_path = temp_dir / f"scene-{scene_index:02d}-{chunk_index:03d}-{key}.wav"
+                    valid = False
+                    if chunk_path.is_file() and chunk_path.stat().st_size > 44:
+                        try:
+                            with wave.open(str(chunk_path), "rb") as wav:
+                                valid = (wav.getnchannels() == 1 and wav.getsampwidth() == 2
+                                         and wav.getframerate() == sample_rate and wav.getnframes() > 0)
+                        except (wave.Error, EOFError):
+                            valid = False
+                    if not valid:
+                        provider.synthesize(chunk, item.audio.voice, chunk_path)
+                    with wave.open(str(chunk_path), "rb") as wav:
+                        if (wav.getnchannels() != 1 or wav.getsampwidth() != 2
+                                or wav.getframerate() != sample_rate or wav.getnframes() <= 0):
+                            raise RuntimeError(f"Invalid Edge TTS chunk audio: {chunk_path.name}")
+                        frames = wav.readframes(wav.getnframes())
+                    chunk_samples = len(frames) // 2
+                    start_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
+                    total_samples += chunk_samples
+                    end_frame = round((total_samples - scene_start) * item.output.fps / sample_rate)
+                    scene.narration_cues.append(NarrationCue(
+                        start_frame=start_frame,
+                        end_frame=max(start_frame + 1, end_frame),
+                        text=chunk,
+                    ))
+                    combined.extend(frames)
+                scene_audio_frames = round((total_samples - scene_start) * item.output.fps / sample_rate)
+                overlap = 24 if scene_index < len(item.scenes) - 1 and scene.transition_out == "fade" else 0
+                scene.duration_frames = max(1, scene_audio_frames + overlap)
+
+            with wave.open(str(audio_path), "wb") as wav:
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(sample_rate)
+                wav.writeframes(bytes(combined))
+            narration_path_holder["chunk_aligned"] = True
+
         narration_path_holder["path"] = audio_path
         return uri(audio_path)
 
@@ -517,7 +556,7 @@ def render(project: Path = typer.Argument(..., exists=True, readable=True),
         report = run_qc(output, item.output.width, item.output.height, item.output.fps,
                         expected, audio_required=True)
         report["warnings"] = warnings
-        report["narration_source"] = "synthetic_ci_tone" if test_tone_audio else "edge_tts_or_project_audio"
+        report["narration_source"] = "synthetic_ci_tone" if test_tone_audio else "edge_tts_chunk_aligned_or_project_audio"
         subtitle_path = base / "subtitles" / f"{item.project_id}.srt"
         report["subtitle_file"] = str(subtitle_path)
         report["checks"]["subtitle_file"] = subtitle_path.is_file() and subtitle_path.stat().st_size > 0
