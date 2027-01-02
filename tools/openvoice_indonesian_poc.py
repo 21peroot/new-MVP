@@ -81,7 +81,7 @@ def main() -> int:
         print(f"Device: {device}")
         return 0
 
-    source_se = converter.extract_se(str(args.source))
+    source_se = converter.extract_se([str(args.source)])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     converter.convert(
         audio_src_path=str(args.source),
