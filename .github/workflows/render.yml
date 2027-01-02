@@ -52,7 +52,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || secrets.GOOGLE_AI_STUDIO_API_KEY || secrets.GOOGLE_AI_STUDIO }}
           GOOGLE_AI_STUDIO_API_KEY: ${{ secrets.GOOGLE_AI_STUDIO_API_KEY || secrets.GOOGLE_AI_STUDIO }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts' }}
-          GEMINI_TTS_MODELS: ${{ vars.GEMINI_TTS_MODELS || 'gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview,gemini-2.5-flash-tts' }}
+          GEMINI_TTS_MODELS: ${{ vars.GEMINI_TTS_MODELS || 'gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts' }}
           GEMINI_TTS_MAX_REQUESTS_PER_MODEL: '3'
           GEMINI_TTS_CHUNK_WORDS: '18'
           GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.8-flash' }}
