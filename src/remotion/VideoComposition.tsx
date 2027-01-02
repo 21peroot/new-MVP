@@ -30,7 +30,7 @@ type Scene = {
   scene_id: string;
   duration_frames: number;
   narration?: string;
-  narration_cues?: { start_frame: number; end_frame: number; text: string }[];
+  narration_cues?: { start_frame: number; end_frame: number; text: string; highlight?: string }[];
   visual: {
     mode: "ai" | "asset" | "procedural";
     brief: string;
@@ -284,7 +284,7 @@ const VisualLayers: React.FC<{ layers: VisualLayer[]; frame: number; duration: n
   </AbsoluteFill>
 );
 
-const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; isLast: boolean }> = ({ projectId,scene,index,isLast }) => {
+const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; index: number; isLast: boolean }> = ({ projectId,title,scene,index,isLast }) => {
   const frame=useCurrentFrame();
   const duration=scene.duration_frames;
   const progress=frame/Math.max(1,duration-1);
@@ -302,6 +302,7 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
     : undefined;
   const captionIndex=fallbackChunks.length?Math.min(fallbackChunks.length-1,Math.floor(progress*fallbackChunks.length)):-1;
   const caption=captionCue?.text??(alignedCues.length?"":captionIndex>=0?fallbackChunks[captionIndex]:"");
+  const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID");
   const localProgress=captionCue
     ? (frame-captionCue.start_frame)/Math.max(1,captionCue.end_frame-captionCue.start_frame)
     : fallbackChunks.length?progress*fallbackChunks.length-captionIndex:0;
@@ -322,14 +323,19 @@ const SceneVisual: React.FC<{ projectId: string; scene: Scene; index: number; is
       <CinematicFinish frame={frame} intensity={calm ? 0.72 : 1}/>
       <AbsoluteFill style={{justifyContent:"flex-end",padding:"0 76px 104px",background:"linear-gradient(0deg,rgba(2,8,15,.97) 0%,rgba(2,8,15,.78) 24%,rgba(2,8,15,.2) 57%,transparent 78%)"}}>
         {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:22,letterSpacing:7,color:"#8bc4c9",fontWeight:700,marginBottom:24,opacity:interpolate(frame,[0,18,Math.min(100,duration-1)],[0,1,1],{extrapolateRight:"clamp"})}}>KISAH QURANI</div>:null}
-        {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?62:38,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:14,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
+        {index===0?<div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:64,lineHeight:1.08,color:"#fff",marginBottom:18,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{title}</div>:null}
+        {(scene.on_screen_text??[]).map((line,i)=><div key={i} style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:i===0?48:34,lineHeight:1.12,color:i===0?"#fff":"#e9d2a2",marginBottom:12,textShadow:"0 4px 28px rgba(0,0,0,.9)",maxWidth:920}}>{line}</div>)}
         {caption?<div style={{fontFamily:"Caveat,'Segoe Print','Bradley Hand',cursive",fontSize:54,fontWeight:600,lineHeight:1.12,letterSpacing:.15,color:"#fff7e9",marginTop:26,maxWidth:920,
           textShadow:"0 3px 18px rgba(0,0,0,.95)",opacity:interpolate(localProgress,[0,.12,.9,1],[0,1,1,0.94],{extrapolateLeft:"clamp",extrapolateRight:"clamp"}),transform:`translateY(${interpolate(localProgress,[0,.16],[18,0],{extrapolateRight:"clamp"})}px)`}}>
-          {caption}
+          {caption.split(/(\\s+)/).map((part,wordIndex)=>{
+            const normalized=part.trim().toLocaleLowerCase("id-ID").replace(/^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$/gu,"");
+            const highlighted=!!activeWord&&normalized===activeWord;
+            return <span key={wordIndex} style={highlighted?{color:"#17202a",background:"#f2cf83",borderRadius:5,padding:"0 3px",boxShadow:"0 0 14px rgba(242,207,131,.48)"}:{}}>{part}</span>;
+          })}
           <div style={{width:Math.min(210,caption.length*4.1),height:3,background:"linear-gradient(90deg,#e6c58d,transparent)",marginTop:7,transform:"rotate(-1.4deg)",transformOrigin:"left"}}/>
         </div>:null}
         <div style={{height:3,width:"100%",marginTop:30,background:"rgba(255,255,255,.2)"}}><div style={{height:3,width:`${progress*100}%`,background:"#c6a878"}}/></div>
-        <div style={{fontFamily:"Arial,sans-serif",fontSize:16,letterSpacing:4,color:"rgba(255,255,255,.5)",marginTop:17}}>{projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : "QS. HUD  •  40—44"}</div>
+        {index===0?<div style={{fontFamily:"Arial,sans-serif",fontSize:18,letterSpacing:3,color:"#e9d2a2",marginTop:14}}> {projectId === "api-yang-menjadi-dingin" ? "QS. AL-ANBIYA  •  68—70" : projectId === "yang-tersembunyi-di-balik-dinding" ? "QS. AL-KAHFI  •  77—82" : "QS. HUD  •  40—44"}</div>:null}
       </AbsoluteFill>
       
     </AbsoluteFill>
@@ -351,14 +357,14 @@ const BrandWatermark: React.FC = () => (
   </div>
 );
 
-export const VideoComposition: React.FC<Props> = ({project_id: propsProjectId,scenes,audio}) => {
+export const VideoComposition: React.FC<Props> = ({project_id: propsProjectId,title: propsTitle,scenes,audio}) => {
   const frame=useCurrentFrame();
   const {durationInFrames}=useVideoConfig();
   const timeline=sceneStartFrames(scenes);
   const sequences=scenes.map((scene,index)=>{
     const from=timeline.starts[index];
     return <Sequence key={scene.scene_id} from={from} durationInFrames={scene.duration_frames}>
-      <SceneVisual projectId={propsProjectId} scene={scene} index={index} isLast={index===scenes.length-1}/>
+      <SceneVisual projectId={propsProjectId} title={propsTitle} scene={scene} index={index} isLast={index===scenes.length-1}/>
       {(scene.audio_cues??[]).map((cue,i)=><Sequence key={scene.scene_id+"-sfx-"+i} from={cue.start_frame}
         durationInFrames={cue.duration_frames??Math.max(1,scene.duration_frames-cue.start_frame)}>
         <Audio src={staticFile(cue.media_path)} volume={cue.volume}/>
