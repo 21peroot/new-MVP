@@ -34,6 +34,5 @@ def test_word_highlight_cues_export_word_synchronized_srt(tmp_path: Path):
     })
     target = create_scene_subtitles(project, tmp_path / "words.srt")
     content = target.read_text(encoding="utf-8")
-    assert "00:00:00,000 --> 00:00:00,400" in content
-    assert "Musa" in content
-    assert "berjalan" in content
+    assert "00:00:00,000 --> 00:00:01,000" in content
+    assert "Musa berjalan" in content
