@@ -57,7 +57,6 @@ const NarrativeShotDetail:React.FC<{sceneId:string;shotIndex:number;frame:number
  const t=frame;
  const scene=sceneId;
  const detail=shotIndex%4;
- const glow=<defs><radialGradient id="shotGlow"><stop stopColor="#f8d9a2" stopOpacity=".72"/><stop offset="1" stopColor="#f8d9a2" stopOpacity="0"/></radialGradient></defs>;
  if(scene.includes("pasukan-dari-kejauhan")) return <g>
   {detail===0?<g><path d="M0 1190 Q280 1030 560 1180 T1080 1120" fill="none" stroke="#d7b17a" strokeWidth="5" opacity=".5"/><Elephant frame={t} x={560} y={1250} scale={1.42}/></g>:detail===1?<g><Soldiers frame={t} count={9} scale={1.5}/><Banners frame={t} count={7}/></g>:detail===2?<g><Elephant frame={t} x={760} y={1240} scale={1.7}/><Dust frame={t} count={70}/></g>:<g><path d="M0 1300 Q270 1170 540 1310 T1080 1270" fill="none" stroke="#e0bc8a" strokeWidth="16" opacity=".45"/><Soldiers frame={t} count={24} scale={.82}/></g>}
  </g>;
