@@ -101,8 +101,9 @@ Aset berlisensi `UNVERIFIED`, belum direview, hilang, atau berubah setelah check
 - Setiap cerita produksi wajib memiliki minimal 10 adegan; adegan dan kepadatan visual mengikuti isi serta durasi narasi, bukan template durasi tetap.
 - Remotion menjadi mesin animasi dan komposisi utama. Visual harus sinematik, berlapis, dan bergerak; bentuk-bentuk geometris sederhana tidak boleh menjadi pengganti visual cerita.
 - Wajah nabi tidak boleh ditampilkan. Watermark Facebook **Bedah Ilmu** wajib ada.
-- Judul dan referensi ayat Al-Qur'an hanya tampil pada pembuka, masing-masing satu kali.
-- Edge TTS menyediakan audio dan metadata batas kata. Kata yang sedang diucapkan disorot berdasarkan timestamp WordBoundary.
+- Judul dan referensi ayat Al-Qur'an hanya tampil pada pembuka, masing-masing satu kali; label insignia dan nomor adegan tidak ditampilkan.
+- Edge TTS menyediakan audio dan metadata batas kata. Kata yang sedang diucapkan disorot berdasarkan timestamp WordBoundary; spektrum frekuensi dihitung dari audio narasi asli dan bergerak mengikuti suara.
+- Perpindahan adegan memakai cross-dissolve 36 frame; visual dinaikkan dan area subtitle ikut dinaikkan agar tidak menutupi aksi utama.
 - Penambahan fitur wajib mempertahankan fitur yang sudah lulus pengujian.
 
 ## Audio
