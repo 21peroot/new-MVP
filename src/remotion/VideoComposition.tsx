@@ -303,7 +303,7 @@ const SceneVisual: React.FC<{ projectId: string; title: string; scene: Scene; in
     : undefined;
   const captionIndex=fallbackChunks.length?Math.min(fallbackChunks.length-1,Math.floor(progress*fallbackChunks.length)):-1;
   const caption=captionCue?.text??(alignedCues.length?"":captionIndex>=0?fallbackChunks[captionIndex]:"");
-  const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID");
+  const activeWord=captionCue?.highlight?.toLocaleLowerCase("id-ID").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"");
   const localProgress=captionCue
     ? (frame-captionCue.start_frame)/Math.max(1,captionCue.end_frame-captionCue.start_frame)
     : fallbackChunks.length?progress*fallbackChunks.length-captionIndex:0;
