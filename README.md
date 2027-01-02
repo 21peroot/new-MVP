@@ -4,7 +4,7 @@ Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan na
 
 ## Target output
 
-- Vertikal 9:16, 1080 × 1920, 30 FPS, preset 45 detik.
+- Vertikal 9:16, 1080 × 1920, 30 FPS; durasi akhir mengikuti audio narasi.
 - MP4 H.264 + AAC, narasi Indonesia wajib, musik/SFX opsional.
 - Subtitle SRT dan highlight kata yang tersinkron dengan narasi.
 - Human approval untuk klaim riset, naskah, dan video final.
@@ -46,7 +46,7 @@ Penyimpanan S3/R2 opsional: `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, 
 3. Buka sumber asli, cek dukungan setiap klaim, lalu tandai satu per satu: `video-engine verify-research research.json claim-001 --reviewer-note "Sumber primer diperiksa"`.
 4. `video-engine generate-script research.json` menghasilkan draft naskah.
 5. Review naskah, lalu `video-engine approve-script script.json --research-file research.json`.
-6. `video-engine compile-storyboard script.json --project-id video-001 --output video-001.json` membuat scene plan 45 detik.
+6. `video-engine compile-storyboard script.json --project-id video-001 --output video-001.json` membuat scene plan narasi dengan minimal 10 adegan produksi.
 7. Scene dengan `visual.mode=ai` otomatis mencoba Cloudflare lalu AI Horde saat render; jika keduanya gagal, scene turun ke motion graphics prosedural. Scene `asset` harus menunjuk `asset_id` yang sudah disetujui di katalog lisensi.
 8. `video-engine render video-001.json --storage storage` otomatis membuat narasi Edge TTS jika `audio.narration_path` belum diisi. Audio dan metadata batas kata diambil dari Edge TTS.
 9. Engine merender dengan Remotion, menormalkan mix audio dengan FFmpeg, membuat SRT, lalu menjalankan QC video dan audio.
