@@ -1,12 +1,12 @@
 # Cloud Video Production Engine
 
-Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan ide, research draft, script approval, storyboard, visual hybrid, Gemini TTS, timeline Remotion, FFmpeg, QC, dan ekspor. Tidak ada auto-publish.
+Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan naskah dan storyboard, visual sinematik, Edge TTS, timeline Remotion, FFmpeg, QC, dan ekspor. Tidak ada auto-publish.
 
 ## Target output
 
 - Vertikal 9:16, 1080 × 1920, 30 FPS, preset 45 detik.
 - MP4 H.264 + AAC, narasi Indonesia wajib, musik/SFX opsional.
-- Subtitle draft SRT dan caption scene-level di video.
+- Subtitle SRT dan highlight kata yang tersinkron dengan narasi.
 - Human approval untuk klaim riset, naskah, dan video final.
 
 ## Stack dan prasyarat
@@ -14,7 +14,7 @@ Mesin produksi video pendek cloud untuk satu pengguna. Pipeline menghubungkan id
 - Python 3.11+, Pydantic, Typer, SQLite.
 - Node.js 20+, Remotion 4, React, TypeScript.
 - FFmpeg + ffprobe.
-- Google AI Studio Gemini API untuk text generation dan Gemini 3.8 Flash TTS.
+- Edge TTS untuk narasi tanpa API key, Gemini, atau OpenVoice.
 - Cloudflare Workers AI → AI Horde untuk image generation gratis/fallback.
 - Kling, Runway, HeyGen hanya jika operator mengaktifkan provider berbayar secara eksplisit.
 - Filesystem lokal atau storage S3-compatible (mis. Cloudflare R2) untuk persistensi.
@@ -30,8 +30,7 @@ Salin `.env.example` ke environment runner atau masukkan credential di GitHub Ac
 
 Wajib untuk produksi dengan narasi otomatis:
 
-- `GEMINI_API_KEY`
-- Opsional: `GEMINI_TTS_MODEL` (default `gemini-3.8-flash-tts`), `GEMINI_TEXT_MODEL` (default `gemini-3.8-flash`), `GEMINI_TTS_STYLE`.
+- `EDGE_TTS_VOICE` opsional (default `id-ID-GadisNeural`).
 
 Visual gratis:
 
@@ -49,13 +48,13 @@ Penyimpanan S3/R2 opsional: `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, 
 5. Review naskah, lalu `video-engine approve-script script.json --research-file research.json`.
 6. `video-engine compile-storyboard script.json --project-id video-001 --output video-001.json` membuat scene plan 45 detik.
 7. Scene dengan `visual.mode=ai` otomatis mencoba Cloudflare lalu AI Horde saat render; jika keduanya gagal, scene turun ke motion graphics prosedural. Scene `asset` harus menunjuk `asset_id` yang sudah disetujui di katalog lisensi.
-8. `video-engine render video-001.json --storage storage` otomatis membuat narasi Gemini jika `audio.narration_path` belum diisi. Jika API key/audio tidak tersedia, render gagal—tidak membuat video produksi senyap.
+8. `video-engine render video-001.json --storage storage` otomatis membuat narasi Edge TTS jika `audio.narration_path` belum diisi. Audio dan metadata batas kata diambil dari Edge TTS.
 9. Engine merender dengan Remotion, menormalkan mix audio dengan FFmpeg, membuat SRT, lalu menjalankan QC video dan audio.
 10. Review MP4 dan laporan QC secara manual sebelum dianggap final atau dipublikasikan.
 
 ## Render cloud melalui GitHub Actions
 
-Jalankan workflow **Cloud Render** secara manual dari tab Actions dan pilih file project JSON. Workflow otomatis membuat TTS Gemini, visual AI untuk scene yang memerlukannya, merender, dan memeriksa audio/video. `GEMINI_API_KEY` wajib untuk proyek produksi yang belum memiliki narration file. Output tersedia sebagai artifact selama 7 hari. Jika S3-compatible secrets sudah disiapkan, output MP4, QC, dan SRT juga diunggah ke bucket.
+Jalankan workflow **Cloud Render** dari tab Actions. Workflow menggunakan Edge TTS, merender dengan Remotion, dan memeriksa audio/video. Tidak diperlukan Gemini atau OpenVoice. Output tersedia sebagai artifact selama 7 hari. Jika S3-compatible secrets sudah disiapkan, output MP4, QC, dan SRT juga diunggah ke bucket.
 
 CI memakai `--test-tone-audio` khusus smoke test untuk menguji jalur audio tanpa menghabiskan kuota TTS. Opsi ini hanya untuk CI, bukan produksi.
 
@@ -99,9 +98,9 @@ Aset berlisensi `UNVERIFIED`, belum direview, hilang, atau berubah setelah check
 
 ## Audio
 
-Gemini 3.8 Flash TTS memakai REST Interactions API `v1beta`, bukan endpoint `generateContent` lama. Output WAV diperiksa sebelum dimasukkan ke timeline. Musik opsional menggunakan `audio.music_path` relatif terhadap `public/` dan dicampur lebih rendah dari narasi. QC menolak stream audio hilang, terlalu pendek, atau hampir senyap.
+Edge TTS menghasilkan WAV dan metadata WordBoundary. Metadata batas kata dipakai untuk menyelaraskan highlight kata yang sedang diucapkan dengan audio. Musik opsional menggunakan `audio.music_path` relatif terhadap `public/` dan dicampur lebih rendah dari narasi. QC menolak stream audio hilang, terlalu pendek, atau hampir senyap.
 
-Subtitle SRT saat ini bertingkat scene; timing kata-per-kata memerlukan forced alignment tambahan. Caption di video mengikuti pembagian teks scene, sehingga tetap perlu review manusia untuk ketepatan timing.
+Subtitle SRT dan highlight di video memakai timestamp WordBoundary dari Edge TTS. Setiap kata disorot mengikuti waktu ucap yang dikirim oleh TTS.
 
 ## Provider berbayar
 
