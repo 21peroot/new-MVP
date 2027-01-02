@@ -7,8 +7,8 @@ const Elephant:React.FC<{frame:number;x?:number;y?:number;scale?:number;halted?:
  const step=halted?Math.sin(frame/18)*1.5:Math.sin(frame/7)*12,bob=halted?Math.sin(frame/19)*2:Math.sin(frame/10)*7;
  return <g transform={"translate("+x+" "+(y+bob)+") scale("+scale+")"}>
  <ellipse cy="170" rx="250" ry="42" fill="#10171a" opacity=".45"/>
- <path d="M-175 -80 Q-215 -180 -105 -230 Q40 -285 175 -190 Q245 -130 215 5 L175 110 L-145 115 Q-220 20 -175 -80Z" fill="#555a55" stroke="#a69b84" strokeWidth="10"/>
- <path d="M-160 -155 Q-260 -230 -280 -105 Q-290 10 -205 55 Q-145 20 -155 -65Z" fill="#454b48" stroke="#a69b84" strokeWidth="10"/>
+ <path d="M-175 -80 Q-215 -180 -105 -230 Q40 -285 175 -190 Q245 -130 215 5 L175 110 L-145 115 Q-220 20 -175 -80Z" fill="#686e67" stroke="#d0bea0" strokeWidth="10"/>
+ <path d="M-160 -155 Q-260 -230 -280 -105 Q-290 10 -205 55 Q-145 20 -155 -65Z" fill="#5b625d" stroke="#d0bea0" strokeWidth="10"/>
  <path d="M150 -165 Q235 -210 250 -110 L245 30 Q215 100 165 65Z" fill="#555a55" stroke="#b8a88b" strokeWidth="10"/>
  <path d="M205 -95 Q275 -80 265 5 Q255 90 210 100 Q180 70 205 25Z" fill="#77796f" stroke="#b8a88b" strokeWidth="8"/>
  <path d="M240 35 Q300 105 265 165 Q245 205 220 170 Q250 115 218 90" fill="none" stroke="#858579" strokeWidth="25" strokeLinecap="round"/>
@@ -24,8 +24,8 @@ const Elephant:React.FC<{frame:number;x?:number;y?:number;scale?:number;halted?:
 const Soldiers:React.FC<{frame:number;count?:number;scale?:number}>=({frame,count=14,scale=1})=><g>{Array.from({length:count},(_,i)=>{
  const x=40+i*82+(i%2)*15,y=1280+(i%4)*-55,step=Math.sin(frame/7+i)*7,s=scale*(.56+(i%4)*.11);
  return <g key={i} transform={"translate("+(x+Math.sin(frame/80+i)*14)+" "+y+") scale("+s+")"}>
- <ellipse cy="128" rx="34" ry="10" fill="#101519" opacity=".5"/><path d="M-25 5 L-31 90 L-12 118 L4 90 L-2 10Z" fill="#272b2a" stroke="#927b5a" strokeWidth="5"/>
- <path d="M-20 0 Q-34 -36 0 -47 Q32 -35 20 0Z" fill="#171b1c" stroke="#a58c68" strokeWidth="5"/>
+ <ellipse cy="128" rx="34" ry="10" fill="#101519" opacity=".5"/><path d="M-25 5 L-31 90 L-12 118 L4 90 L-2 10Z" fill="#41413a" stroke="#d0b083" strokeWidth="5"/>
+ <path d="M-20 0 Q-34 -36 0 -47 Q32 -35 20 0Z" fill="#292b2a" stroke="#d4b78b" strokeWidth="5"/>
  <path d={"M-15 80 L"+(-18+step)+" 135 M12 80 L"+(18-step)+" 135"} stroke="#171b1b" strokeWidth="13" strokeLinecap="round"/>
  <path d={"M20 12 L"+(26+step)+" 65"} stroke="#a18a68" strokeWidth="8"/><path d="M25 -65 L25 20" stroke="#9a7952" strokeWidth="5"/><path d="M25 -65 L75 -50 L25 -25Z" fill="#9b6b42"/>
  </g>;
@@ -49,10 +49,10 @@ const DryLeaves:React.FC<{frame:number}>=({frame})=><g>{Array.from({length:26},(
 
 export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame})=>{
  const opening=sceneId.includes("pasukan-dari-kejauhan"),elephantScene=sceneId.includes("kekuatan-gajah"),mecca=sceneId.includes("makkah-dan-kaabah"),abrahah=sceneId.includes("ambisi-abrahah"),march=sceneId.includes("perjalanan-menuju-makkah"),threat=sceneId.includes("lembah-dalam-ancaman"),halted=sceneId.includes("rencana-yang-sia-sia"),birds=sceneId.includes("burung-berbondong"),stones=sceneId.includes("batu-dari-sijjil"),aftermath=sceneId.includes("pasukan-porak-poranda"),leaves=sceneId.includes("seperti-daun-dimakan"),dawn=sceneId.includes("kekuasaan-allah");
- const calm=mecca||dawn||leaves,skyTop=calm?"#52616a":abrahah?"#2a2930":birds||stones||aftermath?"#101d2b":"#26343c",skyBottom=calm?"#d2a878":abrahah?"#8b6046":"#74634f";
+ const calm=mecca||dawn||leaves,skyTop=calm?"#87969a":abrahah?"#5b4b43":birds||stones||aftermath?"#263e50":"#526879",skyBottom=calm?"#e8bd87":abrahah?"#b17d54":"#b18b65";
  return <svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" style={{width:"100%",height:"100%",display:"block"}}>
- <defs><linearGradient id="filSky" x2="0" y2="1"><stop stopColor={skyTop}/><stop offset=".58" stopColor={skyBottom}/><stop offset="1" stopColor="#242522"/></linearGradient><linearGradient id="filGround" x2="0" y2="1"><stop stopColor="#a18560"/><stop offset="1" stopColor="#302a24"/></linearGradient><radialGradient id="filSun"><stop stopColor="#ffe0a5" stopOpacity=".8"/><stop offset="1" stopColor="#e9b878" stopOpacity="0"/></radialGradient><linearGradient id="filWall" x2="0" y2="1"><stop stopColor="#8e7150"/><stop offset="1" stopColor="#3e342a"/></linearGradient></defs>
- <rect width="1080" height="1920" fill="url(#filSky)"/><circle cx={dawn?780:abrahah?300:850} cy={dawn?450:abrahah?500:600} r="390" fill="url(#filSun)" opacity={birds||stones||aftermath ? .35 : .85}/>
+ <defs><linearGradient id="filSky" x2="0" y2="1"><stop stopColor={skyTop}/><stop offset=".58" stopColor={skyBottom}/><stop offset="1" stopColor="#242522"/></linearGradient><linearGradient id="filGround" x2="0" y2="1"><stop stopColor="#c5a477"/><stop offset="1" stopColor="#66503a"/></linearGradient><radialGradient id="filSun"><stop stopColor="#ffe0a5" stopOpacity=".8"/><stop offset="1" stopColor="#e9b878" stopOpacity="0"/></radialGradient><linearGradient id="filWall" x2="0" y2="1"><stop stopColor="#8e7150"/><stop offset="1" stopColor="#3e342a"/></linearGradient></defs>
+ <rect width="1080" height="1920" fill="url(#filSky)"/><g transform="translate(0,-260)" style={{filter:"saturate(1.2) contrast(1.14) brightness(1.1)"}}><circle cx={dawn?780:abrahah?300:850} cy={dawn?450:abrahah?500:600} r="390" fill="url(#filSun)" opacity={birds||stones||aftermath ? .35 : .85}/>
  <g opacity=".48"><path d="M-50 930 L130 680 300 820 480 620 660 830 820 650 1100 850 L1100 1550 -50 1550Z" fill="#293033"/><path d="M-50 1110 L180 870 330 1030 520 820 700 1010 890 800 1120 1030 L1120 1600 -50 1600Z" fill="#3b403d"/></g>
  <path d="M0 1450 Q260 1340 540 1435 T1080 1390 L1080 1920 0 1920Z" fill="url(#filGround)"/>
  {opening?<g><Soldiers frame={frame} count={18} scale={1.15}/><Elephant frame={frame} x={590} y={1170} scale={1.05}/><Dust frame={frame} count={58}/></g>:null}
@@ -67,6 +67,6 @@ export const BatuDariLangitArtwork:React.FC<Props>=({sceneId,frame})=>{
  {aftermath?<g><Soldiers frame={frame} count={24} scale={.92}/><path d="M70 1490 L150 1430 L230 1490 L230 1540 L70 1540Z M760 1450 L830 1380 L920 1450 L920 1510 L760 1510Z" fill="#39342e" stroke="#ad916b" strokeWidth="8"/><path d="M200 1260 L220 990 M880 1290 L900 1000" stroke="#a1845e" strokeWidth="9"/><Dust frame={frame} count={90}/></g>:null}
  {leaves?<g><DryLeaves frame={frame}/><Dust frame={frame} count={20}/></g>:null}
  {dawn?<g><Kaaba frame={frame} scale={1.02}/><path d="M0 500 L300 1500 M180 500 L430 1500 M850 500 L650 1500 M1050 500 L790 1500" stroke="#f5d6a0" strokeWidth="34" opacity=".09"/><circle cx="780" cy="450" r="230" fill="url(#filSun)" opacity=".65"/><Dust frame={frame} count={25}/></g>:null}
- <rect width="1080" height="1920" fill="none" stroke="#e7d5b5" strokeOpacity=".12" strokeWidth="18"/>
+ </g><rect width="1080" height="1920" fill="none" stroke="#e7d5b5" strokeOpacity=".18" strokeWidth="18"/>
  </svg>;
 };
