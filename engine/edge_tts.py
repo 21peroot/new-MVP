@@ -100,8 +100,6 @@ class EdgeTTSProvider:
             )
             if not output_path.is_file() or output_path.stat().st_size <= 44:
                 raise RuntimeError("Edge TTS WAV conversion produced an empty file")
-            if not boundaries:
-                raise RuntimeError("Edge TTS did not return word-boundary metadata")
         except subprocess.CalledProcessError as exc:
             raise RuntimeError("FFmpeg could not convert Edge TTS audio to WAV") from exc
         finally:
