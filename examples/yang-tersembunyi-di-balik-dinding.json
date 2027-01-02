@@ -11,15 +11,15 @@
   },
   "scenes": [
     {
-      "scene_id": "scene-01-kota-menolak",
-      "duration_frames": 300,
-      "narration": "Dalam perjalanan, Musa dan Khidr tiba di sebuah negeri. Mereka meminta jamuan, tetapi penduduknya menolak menerima keduanya.",
+      "scene_id": "scene-01-kota-menjelang-senja",
+      "duration_frames": 150,
+      "narration": "Dalam perjalanan, Musa dan Khidr tiba di sebuah negeri.",
       "visual": {
         "mode": "procedural",
-        "brief": "Kota kuno berbatu menjelang senja, dua musafir anonim berjalan melewati pintu kota yang tertutup",
+        "brief": "Kota kuno berbatu menjelang senja, dua musafir anonim dari belakang memasuki gerbang kota",
         "subject": "dua sosok berjubah dari belakang",
         "environment": "gang kota batu kuno, rumah bata, pintu kayu, pasar sepi",
-        "action": "dua musafir melangkah perlahan; satu penduduk menutup pintu dan warga menjauh",
+        "action": "dua musafir berjalan perlahan melewati gerbang; kain jendela dan lentera bergerak tertiup angin",
         "mood": "sunyi, asing, misterius",
         "time_of_day": "senja",
         "weather": "debu tipis tertiup angin",
@@ -31,27 +31,61 @@
         "visual_constraints": [
           "Musa dan Khidr hanya siluet anonim dari belakang, tanpa wajah",
           "tanpa dialog rekaan atau detail historis yang dipastikan"
-        ]
+        ],
+        "media_path": null
       },
       "camera": {
         "movement": "slow_push_in"
       },
       "on_screen_text": [
-        "KOTA YANG MENOLAK"
+        "TIBA DI SEBUAH NEGERI"
       ],
       "transition_out": "fade",
       "audio_cues": []
     },
     {
-      "scene_id": "scene-02-dinding-miring",
-      "duration_frames": 300,
-      "narration": "Di kota itu, mereka menemukan sebuah dinding yang hampir roboh. Batu-batunya retak dan susunannya mulai miring.",
+      "scene_id": "scene-02-kota-menolak",
+      "duration_frames": 150,
+      "narration": "Mereka meminta jamuan, tetapi penduduknya menolak menerima keduanya.",
       "visual": {
         "mode": "procedural",
-        "brief": "Dinding batu tua tinggi miring dengan retakan, lorong sempit kota kuno",
+        "brief": "Gang kota batu kuno, pintu kayu tertutup di hadapan dua musafir anonim",
+        "subject": "dua sosok berjubah dari belakang",
+        "environment": "gang kota batu kuno, rumah bata, pintu kayu, pasar sepi",
+        "action": "seorang penduduk menutup pintu; dua musafir berhenti, debu berputar di lorong",
+        "mood": "sunyi, asing, misterius",
+        "time_of_day": "senja",
+        "weather": "debu tipis tertiup angin",
+        "supporting_elements": [
+          "kain jendela bergerak",
+          "lentera redup",
+          "debu melayang"
+        ],
+        "visual_constraints": [
+          "Musa dan Khidr hanya siluet anonim dari belakang, tanpa wajah",
+          "tanpa dialog rekaan atau detail historis yang dipastikan"
+        ],
+        "media_path": null
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "PENDUDUK MENOLAK"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-03-dinding-retak",
+      "duration_frames": 150,
+      "narration": "Di kota itu, mereka menemukan sebuah dinding yang hampir roboh.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Dua musafir anonim menemukan dinding batu tua yang hampir roboh di lorong sempit",
         "subject": "dinding batu hampir runtuh",
         "environment": "lorong kota batu dengan tanah berdebu dan rumah tua",
-        "action": "retakan merambat halus; serpihan kecil jatuh; dua musafir berhenti dan menoleh ke dinding",
+        "action": "kamera mendekat ke dinding; dua musafir berhenti dan mengamati susunan batu",
         "mood": "tegang, penuh tanda tanya",
         "time_of_day": "senja",
         "weather": "angin berdebu",
@@ -63,27 +97,61 @@
         "visual_constraints": [
           "hindari runtuhan besar yang tidak disebutkan dalam ayat",
           "karakter hanya tampak dari belakang"
-        ]
+        ],
+        "media_path": null
       },
       "camera": {
         "movement": "slow_pan"
       },
       "on_screen_text": [
-        "DINDING YANG HAMPIR ROBOH"
+        "DINDING HAMPIR ROBOH"
       ],
       "transition_out": "fade",
       "audio_cues": []
     },
     {
-      "scene_id": "scene-03-memperbaiki-dinding",
-      "duration_frames": 340,
-      "narration": "Khidr kemudian menegakkan dan memperbaiki dinding itu. Ia menyusun kembali batu-batunya hingga dinding berdiri kokoh.",
+      "scene_id": "scene-04-dinding-miring",
+      "duration_frames": 150,
+      "narration": "Batu-batunya retak dan susunannya mulai miring.",
       "visual": {
         "mode": "procedural",
-        "brief": "Aksi nyata memperbaiki dinding batu kuno, Khidr anonim dari belakang mengangkat dan memasang batu",
+        "brief": "Close-up dinding batu tua yang retak dan miring, serpihan kecil jatuh ke tanah",
+        "subject": "dinding batu hampir runtuh",
+        "environment": "lorong kota batu dengan tanah berdebu dan rumah tua",
+        "action": "retakan tampak jelas; butiran debu dan serpihan batu jatuh perlahan",
+        "mood": "tegang, penuh tanda tanya",
+        "time_of_day": "senja",
+        "weather": "angin berdebu",
+        "supporting_elements": [
+          "batu lepas di tanah",
+          "bayangan panjang",
+          "debu di sela batu"
+        ],
+        "visual_constraints": [
+          "hindari runtuhan besar yang tidak disebutkan dalam ayat",
+          "karakter hanya tampak dari belakang"
+        ],
+        "media_path": null
+      },
+      "camera": {
+        "movement": "slow_pan"
+      },
+      "on_screen_text": [
+        "BATU-BATU MULAI RETAK"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-05-memperbaiki-mulai",
+      "duration_frames": 170,
+      "narration": "Khidr kemudian menegakkan dan memperbaiki dinding itu.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Sosok berjubah anonim dari belakang mulai memperbaiki dinding batu kuno",
         "subject": "sosok berjubah memperbaiki dinding batu",
         "environment": "lorong batu dengan tumpukan batu dan debu",
-        "action": "Khidr membungkuk mengambil batu, mengangkat, memasang ke celah, menekan dan merapikan susunan; dinding perlahan tegak",
+        "action": "Khidr membungkuk mengambil batu dan mengangkatnya ke bagian dinding yang retak",
         "mood": "fokus, tak terduga, khidmat",
         "time_of_day": "senja",
         "weather": "debu halus",
@@ -95,13 +163,47 @@
         "visual_constraints": [
           "Khidr hanya dari belakang atau siluet tanpa wajah",
           "gerakan tangan dan batu harus jelas terbaca"
-        ]
+        ],
+        "media_path": null
       },
       "camera": {
         "movement": "slow_push_in"
       },
       "on_screen_text": [
-        "DINDING ITU DITEGAKKAN"
+        "DINDING MULAI DIPERBAIKI"
+      ],
+      "transition_out": "fade",
+      "audio_cues": []
+    },
+    {
+      "scene_id": "scene-06-memperbaiki-batu",
+      "duration_frames": 170,
+      "narration": "Ia menyusun kembali batu-batunya hingga dinding berdiri kokoh.",
+      "visual": {
+        "mode": "procedural",
+        "brief": "Close-up tangan berjubah memasang batu ke dinding hingga susunannya kokoh",
+        "subject": "sosok berjubah memperbaiki dinding batu",
+        "environment": "lorong batu dengan tumpukan batu dan debu",
+        "action": "batu dipasang, ditekan dan dirapikan; debu jatuh dari sela batu",
+        "mood": "fokus, tak terduga, khidmat",
+        "time_of_day": "senja",
+        "weather": "debu halus",
+        "supporting_elements": [
+          "batu tersusun kembali",
+          "serpihan jatuh",
+          "cahaya menyentuh permukaan batu"
+        ],
+        "visual_constraints": [
+          "Khidr hanya dari belakang atau siluet tanpa wajah",
+          "gerakan tangan dan batu harus jelas terbaca"
+        ],
+        "media_path": null
+      },
+      "camera": {
+        "movement": "slow_push_in"
+      },
+      "on_screen_text": [
+        "BATU DISUSUN KEMBALI"
       ],
       "transition_out": "fade",
       "audio_cues": []
@@ -197,8 +299,7 @@
         "movement": "slow_pull_out"
       },
       "on_screen_text": [
-        "SEMUA ATAS RAHMAT ALLAH",
-        "QS. AL-KAHFI: 77–82"
+        "SEMUA ATAS RAHMAT ALLAH"
       ],
       "transition_out": "cut",
       "audio_cues": []
